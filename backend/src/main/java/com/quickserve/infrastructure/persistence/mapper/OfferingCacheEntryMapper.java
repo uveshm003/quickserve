@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Maps native query Object[] rows to OfferingCacheEntry domain entity.
@@ -69,19 +70,24 @@ public class OfferingCacheEntryMapper {
      * Expected shape: [{"label": "Basic", "price": 299}, ...]
      */
     private BigDecimal extractStartingPrice(String extrasJson, String offeringId) {
-        if (extrasJson == null || extrasJson.isBlank() || "null".equals(extrasJson)) {
+
+        if (extrasJson == null || extrasJson.isBlank()) {
             return BigDecimal.ZERO;
         }
+
         try {
-            List<Map<String, Object>> options = objectMapper.readValue(extrasJson, EXTRAS_TYPE);
-            return options.stream()
-                    .filter(opt -> opt.containsKey("price") && opt.get("price") != null)
-                    .map(opt -> new BigDecimal(opt.get("price").toString()))
-                    .filter(p -> p.compareTo(BigDecimal.ZERO) > 0)
+            Map<String, Map<String, Object>> map =
+                    objectMapper.readValue(extrasJson, new TypeReference<>() {});
+
+            return map.values().stream()
+                    .map(v -> v.get("price"))
+                    .filter(Objects::nonNull)
+                    .map(v -> new BigDecimal(v.toString()))
                     .min(BigDecimal::compareTo)
                     .orElse(BigDecimal.ZERO);
+
         } catch (Exception e) {
-            log.warn("Failed to parse extras for offeringId={} — defaulting price to 0", offeringId);
+            log.warn("extras parse failed for {}", offeringId);
             return BigDecimal.ZERO;
         }
     }

@@ -21,13 +21,14 @@ public interface OfferingCachePort {
      * @param ids list of offering UUIDs to fetch
      * @return    map of id → OfferingCacheEntry for cache-hit entries only
      */
-    Map<String, OfferingCacheEntry> bulkGet(List<String> ids);
+    Map<String, OfferingCacheEntry> bulkGet(List<String> ids, String city);
 
     /**
      * Stores a single offering cache entry.
      * TTL is managed internally (30 minutes per architecture spec).
      */
-    void store(String id, OfferingCacheEntry entry);
+    void store(Map<String, OfferingCacheEntry> offerings, String city);
+
 
     /**
      * Triggers a non-blocking async rebuild for the given offering.

@@ -63,13 +63,13 @@ public class GetHomepageUseCaseImpl implements GetHomepageUseCase {
 
         // ── Step 4: Collect all offering ids from sections (deduplicated) ───────
         List<String> allOfferingIds = sections.stream()
-                .flatMap(s -> s.getOfferingIds().stream())
+                .flatMap(s -> s.getOfferingIds().stream()).map(String::toUpperCase)
                 .distinct()
                 .collect(Collectors.toList());
 
         // ── Step 5: Bulk fetch offering caches (pipeline → DB fallback) ─────────
         Map<String, OfferingCacheEntry> offeringMap =
-                offeringCachePort.bulkGet(allOfferingIds);
+                offeringCachePort.bulkGet(allOfferingIds, city);
 
         // ── Step 6: Inline filter + enrich ────────────────────────────────────
         Map<String, OfferingDto> enrichedMap = buildEnrichedMap(offeringMap);
@@ -96,7 +96,7 @@ public class GetHomepageUseCaseImpl implements GetHomepageUseCase {
             if (!o.isVisible()) continue;
             if (!"ACTIVE".equals(o.getSubcategoryStatus())) continue;
             if (!"ACTIVE".equals(o.getCategoryStatus())) continue;
-            result.put(entry.getKey(), toOfferingDto(o));
+            result.put(entry.getKey().toUpperCase(), toOfferingDto(o));
         }
         return result;
     }
@@ -107,7 +107,7 @@ public class GetHomepageUseCaseImpl implements GetHomepageUseCase {
         for (Section section : sections) {
             List<OfferingDto> offerings = new ArrayList<>();
             for (String id : section.getOfferingIds()) {
-                OfferingDto dto = enrichedMap.get(id);
+                OfferingDto dto = enrichedMap.get(id.toUpperCase());
                 if (dto == null) continue;
                 offerings.add(dto);
                 if (offerings.size() >= section.getMaxItems()) break;

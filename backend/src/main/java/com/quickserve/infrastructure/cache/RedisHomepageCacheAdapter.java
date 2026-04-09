@@ -9,6 +9,7 @@ import com.quickserve.domain.port.HomepageCachePort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -130,7 +131,6 @@ public class RedisHomepageCacheAdapter implements HomepageCachePort {
             return null;
         }
     }
-
     private void safeSet(String key, Object value, long ttlSeconds) {
         try {
             String json = objectMapper.writeValueAsString(value);

@@ -51,6 +51,9 @@ public final class CacheKeyConstants {
     public static String offeringKey(String id) {
         return String.format(OFFERING_KEY, id);
     }
+    public static String offeringCityKey(String city) {
+        return "offerings:" + city.toLowerCase();
+    }
 
     public static String bannersKey(String city) {
         return String.format(BANNERS_KEY, city.toLowerCase());

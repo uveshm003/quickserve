@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 /**
  * Redis implementation of OfferingCachePort.
@@ -67,28 +68,48 @@ public class RedisOfferingCacheAdapter implements OfferingCachePort {
      * On Redis failure → full DB fallback.
      */
     @Override
-    public Map<String, OfferingCacheEntry> bulkGet(List<String> ids) {
+    public Map<String, OfferingCacheEntry> bulkGet(List<String> ids, String city) {
         if (ids == null || ids.isEmpty()) return Collections.emptyMap();
         try {
-            return bulkGetFromRedis(ids);
+            return bulkGetFromRedis(ids, city);
         } catch (Exception e) {
             log.warn("Redis pipeline failed — falling back to DB for {} offerings", ids.size(), e);
-            return bulkGetFromDb(ids);
+            Map<String, OfferingCacheEntry> offeringEntry = bulkGetFromDb(ids);
+            store(offeringEntry, city);
+
+            return offeringEntry;
         }
     }
 
     @Override
-    public void store(String id, OfferingCacheEntry entry) {
-        String key = CacheKeyConstants.offeringKey(id);
+    public void store(Map<String, OfferingCacheEntry> offerings, String city) {
+
+        String key = CacheKeyConstants.offeringCityKey(city);
+
         try {
-            String json = objectMapper.writeValueAsString(entry);
-            redisTemplate.opsForValue().set(key, json, CacheKeyConstants.OFFERING_TTL_SECONDS, TimeUnit.SECONDS);
+            // Normalize keys to uppercase
+            Map<String, OfferingCacheEntry> normalizedMap = offerings.entrySet().stream()
+                    .collect(Collectors.toMap(
+                            e -> e.getKey().toUpperCase(),
+                            Map.Entry::getValue
+                    ));
+
+            String json = objectMapper.writeValueAsString(normalizedMap);
+
+            redisTemplate.opsForValue().set(
+                    key,
+                    json,
+                    CacheKeyConstants.OFFERING_TTL_SECONDS,
+                    TimeUnit.SECONDS
+            );
+
         } catch (JsonProcessingException e) {
-            log.warn("Serialize failed for offering id={}", id, e);
+            log.warn("Serialize failed for city={}", city, e);
         } catch (Exception e) {
-            log.warn("Redis SET failed for offering id={}", id, e);
+            log.warn("Redis SET failed for city={}", city, e);
         }
     }
+
 
     @Override
     public void triggerAsyncRebuild(String id) {
@@ -139,56 +160,59 @@ public class RedisOfferingCacheAdapter implements OfferingCachePort {
     }
 
     // ── Private helpers ───────────────────────────────────────────────────────
+    public Map<String, OfferingCacheEntry> bulkGetFromRedis(List<String> ids, String city) {
 
-    private Map<String, OfferingCacheEntry> bulkGetFromRedis(List<String> ids) {
-        List<String> keys = ids.stream().map(CacheKeyConstants::offeringKey).toList();
+        String key = CacheKeyConstants.offeringCityKey(city);
 
-        List<Object> rawResults = redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
-            StringRedisSerializer ser = new StringRedisSerializer();
-            for (String key : keys) {
-                connection.get(Objects.requireNonNull(ser.serialize(key)));
-            }
-            return null;
-        });
+        // Step 1: Fetch full offerings map from Redis
+        String json = redisTemplate.opsForValue().get(key);
 
-        Map<String, OfferingCacheEntry> result = new HashMap<>();
-        List<String> missingIds = new ArrayList<>();
-
-        for (int i = 0; i < ids.size(); i++) {
-            Object raw = rawResults.get(i);
-            if (raw == null) {
-                missingIds.add(ids.get(i));
-                continue;
-            }
-            String json = raw instanceof byte[]
-                    ? new String((byte[]) raw, StandardCharsets.UTF_8)
-                    : raw.toString();
-            try {
-                OfferingCacheEntry entry = objectMapper.readValue(json, OfferingCacheEntry.class);
-                result.put(ids.get(i), entry);
-            } catch (IOException e) {
-                log.warn("Deserialize failed for offering id={}", ids.get(i), e);
-                missingIds.add(ids.get(i));
-            }
+        if (json == null) {
+            throw new RuntimeException("Offerings cache missing for city: " + city);
         }
 
-        if (!missingIds.isEmpty()) {
-            if (result.isEmpty()) {
-                // ALL nil — first ever request, populate synchronously
-                log.info("All {} offerings are cache-miss — bulk loading from DB", missingIds.size());
-                Map<String, OfferingCacheEntry> fromDb = bulkGetFromDb(missingIds);
-                fromDb.forEach((id, entry) -> {
-                    store(id, entry);    // populate cache for next request
-                    result.put(id, entry);
-                });
-            } else {
-                // SOME nil — async rebuild per missing id, skip for this response
-                missingIds.forEach(this::triggerAsyncRebuild);
+        Map<String, OfferingCacheEntry> offeringsMap;
+
+        try {
+            offeringsMap = objectMapper.readValue(
+                    json,
+                    new TypeReference<Map<String, OfferingCacheEntry>>() {}
+            );
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to deserialize offerings cache", e);
+        }
+
+        // Step 2: Filter only required IDs
+        Map<String, OfferingCacheEntry> result = new HashMap<>();
+
+        for (String id : ids) {
+            OfferingCacheEntry entry = offeringsMap.get(id);
+            if (entry != null) {
+                result.put(id, entry);
             }
         }
 
         return result;
     }
+
+////
+////        if (!missingIds.isEmpty()) {
+////            if (result.isEmpty()) {
+////                // ALL nil — first ever request, populate synchronously
+////                log.info("All {} offerings are cache-miss — bulk loading from DB", missingIds.size());
+////                Map<String, OfferingCacheEntry> fromDb = bulkGetFromDb(missingIds);
+////                fromDb.forEach((id, entry) -> {
+////                    store(id, entry);    // populate cache for next request
+////                    result.put(id, entry);
+////                });
+////            } else {
+////                // SOME nil — async rebuild per missing id, skip for this response
+////                missingIds.forEach(this::triggerAsyncRebuild);
+////            }
+////        }
+////
+////        return result;
+//    }
 
     private Map<String, OfferingCacheEntry> bulkGetFromDb(List<String> ids) {
         try {

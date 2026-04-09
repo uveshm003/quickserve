@@ -86,7 +86,6 @@ public class CatalogRepositoryAdapter implements CatalogRepositoryPort {
 
         // Lowercase all ids so they match LOWER(HEX(o.id)) in the query
         List<String> lowercasedIds = offeringIds.stream()
-                .map(String::toLowerCase)
                 .distinct()
                 .toList();
 
