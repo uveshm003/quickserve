@@ -21,6 +21,7 @@ import java.util.Optional;
 public class CatalogRepositoryAdapter implements CatalogRepositoryPort {
 
     private final SectionJpaRepository sectionRepo;
+    private final ServiceSubCategoryJpaRepository subCategoryRepo;
     private final BannerJpaRepository bannerRepo;
     private final ServiceCategoryJpaRepository categoryRepo;
     private final ServiceOfferingJpaRepository offeringRepo;
@@ -32,6 +33,7 @@ public class CatalogRepositoryAdapter implements CatalogRepositoryPort {
     private final MenuOfferingMapper menuOfferingMapper;
 
     public CatalogRepositoryAdapter(SectionJpaRepository sectionRepo,
+                                    ServiceSubCategoryJpaRepository subCategoryRepo,
                                     BannerJpaRepository bannerRepo,
                                     ServiceCategoryJpaRepository categoryRepo,
                                     ServiceOfferingJpaRepository offeringRepo,
@@ -41,6 +43,7 @@ public class CatalogRepositoryAdapter implements CatalogRepositoryPort {
                                     OfferingCacheEntryMapper offeringCacheEntryMapper,
                                     MenuOfferingMapper menuOfferingMapper) {
         this.sectionRepo = sectionRepo;
+        this.subCategoryRepo = subCategoryRepo;
         this.bannerRepo = bannerRepo;
         this.categoryRepo = categoryRepo;
         this.offeringRepo = offeringRepo;
@@ -101,8 +104,16 @@ public class CatalogRepositoryAdapter implements CatalogRepositoryPort {
 
     @Override
     public List<MenuOffering> findMenuOfferingsBySubCategory(String subCategoryId) {
+        String commonContentJson = Optional.ofNullable(
+                subCategoryRepo.findCommonOfferingContentById(subCategoryId)
+        ).orElse("{}");
+
         return menuOfferingMapper.toDomainList(
-                offeringRepo.findActiveOfferingsBySubCategory(subCategoryId));
+                offeringRepo.findActiveOfferingsBySubCategory(subCategoryId),
+                commonContentJson
+        );
+//        return menuOfferingMapper.toDomainList(
+//                offeringRepo.findActiveOfferingsBySubCategory(subCategoryId));
     }
 
     @Override

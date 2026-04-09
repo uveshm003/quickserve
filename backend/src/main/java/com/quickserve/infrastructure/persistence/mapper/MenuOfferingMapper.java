@@ -8,9 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Maps native query Object[] rows to MenuOffering domain entity.
@@ -33,30 +31,79 @@ public class MenuOfferingMapper {
         this.objectMapper = objectMapper;
     }
 
-    public MenuOffering toDomain(Object[] row) {
-        String id              = str(row[0]);
-        String name            = str(row[1]);
-        String description     = str(row[2]);
-        String imageUrl        = str(row[3]);
-        String extrasJson      = str(row[4]);
-        String contentJson     = str(row[5]);
-        BigDecimal ratingAvg   = toBigDecimal(row[6]);
-        int bookingCount       = toInt(row[7]);
-        String bookingLabel    = str(row[8]);
-        String status          = str(row[9]);
-        String subCategoryId   = str(row[10]);
-        int sortOrder          = toInt(row[11]);
+    public MenuOffering toDomain(Object[] row, String commonContentJson) {
 
-        List<Map<String, Object>> extras = parseListMap(extrasJson, "extras", id);
-        Map<String, Object> content      = parseMap(contentJson, "offering_content", id);
-
-        return new MenuOffering(id, name, description, imageUrl,
-                ratingAvg, bookingCount, bookingLabel, status,
-                subCategoryId, sortOrder, extras, content);
+        return new MenuOffering(
+                str(row[0]),                         // id
+                str(row[1]),                         // name
+                str(row[2]),                         // description
+                str(row[3]),                         // imageUrl
+                toBigDecimal(row[6]),                // ratingAvg
+                toInt(row[7]),                       // bookingCount
+                str(row[8]),                         // bookingLabel
+                str(row[9]),                         // status
+                str(row[10]),                        // subCategoryId
+                toInt(row[11]),                      // sortOrder
+                toExtrasList(str(row[4])),           // extras ✅
+                mergeContent(commonContentJson, str(row[5])) // offeringContent ✅
+        );
     }
 
-    public List<MenuOffering> toDomainList(List<Object[]> rows) {
-        return rows.stream().map(this::toDomain).toList();
+    private Map<String, Object> mergeContent(String commonJson, String offeringJson) {
+
+        try {
+            Map<String, Object> common =
+                    (commonJson == null || commonJson.isBlank())
+                            ? new HashMap<>()
+                            : objectMapper.readValue(commonJson, new TypeReference<>() {});
+
+            Map<String, Object> offering =
+                    (offeringJson == null || offeringJson.isBlank())
+                            ? new HashMap<>()
+                            : objectMapper.readValue(offeringJson, new TypeReference<>() {});
+
+            List<Map<String, Object>> commonSections =
+                    (List<Map<String, Object>>) common.getOrDefault("sections", new ArrayList<>());
+
+            List<Map<String, Object>> offeringSections =
+                    (List<Map<String, Object>>) offering.getOrDefault("sections", new ArrayList<>());
+
+            List<Map<String, Object>> merged = new ArrayList<>(commonSections);
+            merged.addAll(offeringSections);
+
+            Map<String, Object> result = new HashMap<>();
+            result.put("sections", merged);
+
+            return result;
+
+        } catch (Exception e) {
+            log.warn("content merge failed");
+            return Collections.emptyMap();
+        }
+    }
+
+
+    private List<Map<String, Object>> toExtrasList(String json) {
+
+        if (json == null || json.isBlank() || "null".equalsIgnoreCase(json)) {
+            return Collections.emptyList();
+        }
+
+        try {
+            Map<String, Map<String, Object>> map =
+                    objectMapper.readValue(json, new TypeReference<>() {});
+
+            return new ArrayList<>(map.values());
+
+        } catch (Exception e) {
+            log.warn("extras parse failed");
+            return Collections.emptyList();
+        }
+    }
+    public List<MenuOffering> toDomainList(List<Object[]> rows, String commonContentJson) {
+        return rows.stream()
+                .map(row -> toDomain(row, commonContentJson))
+                .toList();
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

@@ -17,6 +17,12 @@ public interface ServiceSubCategoryJpaRepository extends JpaRepository<ServiceSu
     List<ServiceSubCategoryJpaEntity> findByCategoryIdAndStatusOrderBySortOrderAsc(
             String categoryId, String status);
 
+    @Query(value = """
+        SELECT s.common_offering_content
+        FROM service_sub_categories s
+        WHERE s.id = UNHEX(:subCategoryId)
+        """, nativeQuery = true)
+    String findCommonOfferingContentById(@Param("subCategoryId") String subCategoryId);
     /**
      * Returns all subcategory ids belonging to a given category.
      * Used during category deactivation to cascade status to subcategory caches.
