@@ -61,10 +61,20 @@ public class MenuOfferingMapper {
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
+
     private List<Map<String, Object>> parseListMap(String json, String field, String id) {
-        if (json == null || json.isBlank() || "null".equals(json)) return Collections.emptyList();
+
+        if (json == null || json.isBlank() || "null".equalsIgnoreCase(json)) {
+            return Collections.emptyList();
+        }
+
         try {
-            return objectMapper.readValue(json, LIST_MAP);
+            // JSON is object → convert values to list
+            Map<String, Map<String, Object>> map =
+                    objectMapper.readValue(json, new TypeReference<>() {});
+
+            return map.values().stream().toList();
+
         } catch (Exception e) {
             log.warn("Failed to parse {} for offeringId={}", field, id);
             return Collections.emptyList();
