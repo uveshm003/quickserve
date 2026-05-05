@@ -1,0 +1,31 @@
+package com.quickserve.presentation;
+
+import com.quickserve.application.dto.CartItemRequest;
+import com.quickserve.application.usecase.ValidateCartUseCase;
+import com.quickserve.domain.entity.CartSummary;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/cart")
+public class CartSummaryController {
+
+    private final ValidateCartUseCase validateCartUseCase;
+
+    public CartSummaryController(ValidateCartUseCase validateCartUseCase) {
+        this.validateCartUseCase = validateCartUseCase;
+    }
+
+    @PostMapping("/validate")
+    public ResponseEntity<CartSummary> validateCart(
+            @RequestBody List<CartItemRequest> items,
+            @RequestParam String city,
+            @RequestParam String pincode) {
+
+        return ResponseEntity.ok(
+                validateCartUseCase.execute(items, city, pincode)
+        );
+    }
+}

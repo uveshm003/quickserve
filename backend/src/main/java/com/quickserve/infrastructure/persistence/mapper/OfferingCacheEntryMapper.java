@@ -2,32 +2,25 @@ package com.quickserve.infrastructure.persistence.mapper;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.quickserve.domain.entity.Extra;
 import com.quickserve.domain.entity.OfferingCacheEntry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * Maps native query Object[] rows to OfferingCacheEntry domain entity.
- * Column order matches ServiceOfferingJpaRepository.findOfferingWithCategoryChain():
- *
- * Index: 0=id, 1=name, 2=image_url, 3=extras(JSON), 4=rating_avg,
- *        5=booking_label, 6=offering_status, 7=sub_category_id,
- *        8=category_id, 9=subcat_status, 10=category_status
- *
- * Status resolution (top-down at cache build time):
- *   is_visible = offering ACTIVE AND subcat ACTIVE AND category ACTIVE
- */
 @Component
 public class OfferingCacheEntryMapper {
 
     private static final Logger log = LoggerFactory.getLogger(OfferingCacheEntryMapper.class);
-    private static final TypeReference<List<Map<String, Object>>> EXTRAS_TYPE = new TypeReference<>() {};
+
+    // 🔥 Correct type: Map (NOT List)
+    private static final TypeReference<Map<String, Map<String, Object>>> EXTRAS_TYPE =
+            new TypeReference<>() {};
 
     private final ObjectMapper objectMapper;
 
@@ -36,6 +29,7 @@ public class OfferingCacheEntryMapper {
     }
 
     public OfferingCacheEntry toCacheEntry(Object[] row) {
+
         String id              = str(row[0]);
         String name            = str(row[1]);
         String imageUrl        = str(row[2]);
@@ -52,45 +46,89 @@ public class OfferingCacheEntryMapper {
                 && "ACTIVE".equals(subcatStatus)
                 && "ACTIVE".equals(categoryStatus);
 
-        BigDecimal startingPrice = extractStartingPrice(extrasJson, id);
+        // 🔥 STEP 1: parse extras JSON properly
+        Map<String, Extra> extras = parseExtras(extrasJson, id);
+
+        // 🔥 STEP 2: compute starting price from parsed extras
+        BigDecimal startingPrice = extractStartingPrice(extras);
 
         return new OfferingCacheEntry(
-                id, name, imageUrl,
-                startingPrice, ratingAvg, bookingLabel,
+                id,
+                name,
+                imageUrl,
+                startingPrice,
+                ratingAvg,
+                bookingLabel,
                 isVisible,
-                subCategoryId, categoryId,
-                subcatStatus, categoryStatus
+                subCategoryId,
+                categoryId,
+                subcatStatus,
+                categoryStatus,
+                extras   // 🔥 IMPORTANT
         );
     }
 
-    // ── Private helpers ───────────────────────────────────────────────────────
-
-    /**
-     * Parses extras JSON array and returns minimum price.
-     * Expected shape: [{"label": "Basic", "price": 299}, ...]
-     */
-    private BigDecimal extractStartingPrice(String extrasJson, String offeringId) {
+    // ─────────────────────────────────────────────
+    // 🔥 Parse JSON → Map<String, Extra>
+    // ─────────────────────────────────────────────
+    private Map<String, Extra> parseExtras(String extrasJson, String offeringId) {
 
         if (extrasJson == null || extrasJson.isBlank()) {
-            return BigDecimal.ZERO;
+            return new HashMap<>();
         }
 
         try {
-            Map<String, Map<String, Object>> map =
-                    objectMapper.readValue(extrasJson, new TypeReference<>() {});
+            Map<String, Map<String, Object>> raw =
+                    objectMapper.readValue(extrasJson, EXTRAS_TYPE);
 
-            return map.values().stream()
-                    .map(v -> v.get("price"))
-                    .filter(Objects::nonNull)
-                    .map(v -> new BigDecimal(v.toString()))
-                    .min(BigDecimal::compareTo)
-                    .orElse(BigDecimal.ZERO);
+            Map<String, Extra> result = new HashMap<>();
+
+            for (Map.Entry<String, Map<String, Object>> entry : raw.entrySet()) {
+
+                String key = entry.getKey();
+                Map<String, Object> value = entry.getValue();
+
+                String label = (String) value.get("label");
+
+                int price = value.get("price") != null
+                        ? ((Number) value.get("price")).intValue()
+                        : 0;
+
+                int duration = value.get("duration") != null
+                        ? ((Number) value.get("duration")).intValue()
+                        : 0;
+
+                result.put(key, new Extra(key, label, price, duration));
+            }
+
+            return result;
 
         } catch (Exception e) {
             log.warn("extras parse failed for {}", offeringId);
-            return BigDecimal.ZERO;
+            return new HashMap<>();
         }
     }
+
+    // ─────────────────────────────────────────────
+    // 🔥 Compute starting price
+    // ─────────────────────────────────────────────
+    private BigDecimal extractStartingPrice(Map<String, Extra> extras) {
+
+        if (extras == null || extras.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+
+        return extras.values().stream()
+                .map(Extra::getPrice)
+                .filter(Objects::nonNull)
+                .map(BigDecimal::valueOf)
+                .min(BigDecimal::compareTo)
+                .orElse(BigDecimal.ZERO);
+    }
+
+    // ─────────────────────────────────────────────
+    // Helpers
+    // ─────────────────────────────────────────────
 
     private String str(Object o) {
         return o == null ? null : o.toString();

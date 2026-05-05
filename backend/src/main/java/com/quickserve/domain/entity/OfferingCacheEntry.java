@@ -4,17 +4,8 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
-/**
- * Cache-shape entity for a single offering stored at offering:{id}.
- *
- * is_visible is pre-resolved at cache build time:
- *   offering ACTIVE AND subcategory ACTIVE AND category ACTIVE
- * This avoids any DB/status traversal at request time.
- *
- * Jackson annotations are required because this object is serialized to Redis as JSON
- * and deserialized back. All-args constructor + @JsonCreator is the immutable-safe pattern.
- */
 public class OfferingCacheEntry {
 
     private final String id;
@@ -29,19 +20,24 @@ public class OfferingCacheEntry {
     private final String subcategoryStatus;
     private final String categoryStatus;
 
+    // 🔥 extras can be null or empty
+    private final Map<String, Extra> extras;
+
     @JsonCreator
     public OfferingCacheEntry(
-            @JsonProperty("id")                String id,
-            @JsonProperty("name")              String name,
-            @JsonProperty("imageUrl")          String imageUrl,
-            @JsonProperty("startingPrice")     BigDecimal startingPrice,
-            @JsonProperty("ratingAvg")         BigDecimal ratingAvg,
-            @JsonProperty("bookingLabel")      String bookingLabel,
-            @JsonProperty("visible")           boolean visible,
-            @JsonProperty("subCategoryId")     String subCategoryId,
-            @JsonProperty("categoryId")        String categoryId,
+            @JsonProperty("id") String id,
+            @JsonProperty("name") String name,
+            @JsonProperty("imageUrl") String imageUrl,
+            @JsonProperty("startingPrice") BigDecimal startingPrice,
+            @JsonProperty("ratingAvg") BigDecimal ratingAvg,
+            @JsonProperty("bookingLabel") String bookingLabel,
+            @JsonProperty("visible") boolean visible,
+            @JsonProperty("subCategoryId") String subCategoryId,
+            @JsonProperty("categoryId") String categoryId,
             @JsonProperty("subcategoryStatus") String subcategoryStatus,
-            @JsonProperty("categoryStatus")    String categoryStatus) {
+            @JsonProperty("categoryStatus") String categoryStatus,
+            @JsonProperty("extras") Map<String, Extra> extras
+    ) {
         this.id = id;
         this.name = name;
         this.imageUrl = imageUrl;
@@ -53,6 +49,7 @@ public class OfferingCacheEntry {
         this.categoryId = categoryId;
         this.subcategoryStatus = subcategoryStatus;
         this.categoryStatus = categoryStatus;
+        this.extras = extras;
     }
 
     public String getId() { return id; }
@@ -66,4 +63,6 @@ public class OfferingCacheEntry {
     public String getCategoryId() { return categoryId; }
     public String getSubcategoryStatus() { return subcategoryStatus; }
     public String getCategoryStatus() { return categoryStatus; }
+
+    public Map<String, Extra> getExtras() { return extras; }
 }
