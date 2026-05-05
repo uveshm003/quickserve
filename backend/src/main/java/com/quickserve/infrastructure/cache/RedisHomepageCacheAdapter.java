@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.quickserve.domain.entity.Banner;
 import com.quickserve.domain.entity.CategoryTree;
 import com.quickserve.domain.entity.Section;
+import com.quickserve.domain.entity.ServiceAvailability;
 import com.quickserve.domain.port.HomepageCachePort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -146,5 +147,41 @@ public class RedisHomepageCacheAdapter implements HomepageCachePort {
         } catch (Exception e) {
             log.warn("Redis DEL failed for key={} — ignoring", key, e);
         }
+    }
+
+    @Override
+    public List<ServiceAvailability> getServiceAvailability(
+            String pincode,
+            Supplier<List<ServiceAvailability>> dbSupplier) {
+
+        String key = "service_availability:" + pincode;
+
+        try {
+            String cached = redisTemplate.opsForValue().get(key);
+
+            if (cached != null) {
+                return objectMapper.readValue(
+                        cached,
+                        objectMapper.getTypeFactory()
+                                .constructCollectionType(List.class, ServiceAvailability.class)
+                );
+            }
+        } catch (Exception e) {
+            // fallback
+        }
+
+        List<ServiceAvailability> data = dbSupplier.get();
+
+        try {
+            String json = objectMapper.writeValueAsString(data);
+
+            // ✅ Using TimeUnit.SECONDS
+            redisTemplate.opsForValue().set(key, json, 300, TimeUnit.SECONDS);
+
+        } catch (Exception e) {
+            // ignore cache failure
+        }
+
+        return data;
     }
 }

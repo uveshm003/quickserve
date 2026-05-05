@@ -1,14 +1,6 @@
 package com.quickserve.application.usecase;
 
 import com.quickserve.application.dto.*;
-import com.quickserve.domain.entity.Banner;
-import com.quickserve.domain.entity.CategoryTree;
-import com.quickserve.domain.entity.OfferingCacheEntry;
-import com.quickserve.domain.entity.Section;
-import com.quickserve.domain.port.CatalogRepositoryPort;
-import com.quickserve.domain.port.HomepageCachePort;
-import com.quickserve.domain.port.OfferingCachePort;
-import com.quickserve.application.dto.*;
 import com.quickserve.domain.entity.*;
 import com.quickserve.domain.port.*;
 import org.springframework.stereotype.Service;
@@ -16,103 +8,135 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * Orchestrates the full homepage assembly.
- *
- * Cache strategy — each component has its own cache:
- *   banners:{city}     → banners list, TTL 24h
- *   sections:{city}    → sections skeleton (offering_ids only), TTL 24h
- *   category_tree      → full category+subcategory tree, TTL 24h
- *   offering:{id}      → per-offering enrichment data, TTL 30min
- *
- * On any cache miss → fetch from DB → store back in cache → return.
- * Redis down → fetch from DB directly, skip caching. App never crashes.
- *
- * Response: banners + sections (with enriched offerings) + categories.
- * mostBooked is removed — it is a section in the sections list itself.
- */
 @Service
 public class GetHomepageUseCaseImpl implements GetHomepageUseCase {
 
     private final HomepageCachePort homepageCachePort;
     private final OfferingCachePort offeringCachePort;
     private final CatalogRepositoryPort catalogRepositoryPort;
+    private final ServiceAvailabilityPort serviceAvailabilityPort;
 
     public GetHomepageUseCaseImpl(HomepageCachePort homepageCachePort,
                                   OfferingCachePort offeringCachePort,
-                                  CatalogRepositoryPort catalogRepositoryPort) {
+                                  CatalogRepositoryPort catalogRepositoryPort,
+                                  ServiceAvailabilityPort serviceAvailabilityPort) {
         this.homepageCachePort = homepageCachePort;
         this.offeringCachePort = offeringCachePort;
         this.catalogRepositoryPort = catalogRepositoryPort;
+        this.serviceAvailabilityPort = serviceAvailabilityPort;
     }
 
     @Override
-    public HomepageResponse execute(String city) {
+    public HomepageResponse execute(String city, String pincode) {
 
-        // ── Step 1: Get banners (cache → DB fallback) ──────────────────────────
+        // ── Step 1: Get banners ──────────────────────────
         List<Banner> banners = homepageCachePort.getBanners(city,
                 () -> catalogRepositoryPort.findBannersByCity(city));
 
-        // ── Step 2: Get sections skeleton (cache → DB fallback) ────────────────
+        // ── Step 2: Get sections ─────────────────────────
         List<Section> sections = homepageCachePort.getSections(city,
                 () -> catalogRepositoryPort.findSectionsByCity(city));
 
-        // ── Step 3: Get category tree (cache → DB fallback) ────────────────────
+        // ── Step 3: Get category tree ────────────────────
         CategoryTree categoryTree = homepageCachePort.getCategoryTree(
                 () -> catalogRepositoryPort.findCategoryTree());
 
-        // ── Step 4: Collect all offering ids from sections (deduplicated) ───────
+        // ── Step 3.5: Get availability ───────────────────
+        List<ServiceAvailability> availabilityList =
+                homepageCachePort.getServiceAvailability(
+                        pincode,
+                        () -> serviceAvailabilityPort.getByPincode(pincode)
+                );
+
+        // 🔥 Build availability map
+        Map<String, Boolean> availabilityMap = availabilityList.stream()
+                .collect(Collectors.toMap(
+                        ServiceAvailability::getKey,
+                        ServiceAvailability::isAvailable
+                ));
+
+        // 🔥 Filter category tree
+        CategoryTree filteredTree = filterCategoryTree(categoryTree, availabilityMap);
+
+        // 🔥 NEW: valid subcategories (CRITICAL FIX)
+        Set<String> validSubCategoryIds = filteredTree.getCategories().stream()
+                .flatMap(cat -> cat.getSubcategories().stream())
+                .map(CategoryTree.SubCategory::getId)
+                .collect(Collectors.toSet());
+
+        // ── Step 4: Collect offering ids ─────────────────
         List<String> allOfferingIds = sections.stream()
-                .flatMap(s -> s.getOfferingIds().stream()).map(String::toUpperCase)
+                .flatMap(s -> s.getOfferingIds().stream())
+                .map(String::toUpperCase)
                 .distinct()
                 .collect(Collectors.toList());
 
-        // ── Step 5: Bulk fetch offering caches (pipeline → DB fallback) ─────────
+        // ── Step 5: Fetch offering cache ─────────────────
         Map<String, OfferingCacheEntry> offeringMap =
                 offeringCachePort.bulkGet(allOfferingIds, city);
 
-        // ── Step 6: Inline filter + enrich ────────────────────────────────────
-        Map<String, OfferingDto> enrichedMap = buildEnrichedMap(offeringMap);
+        // ── Step 6: Enrich + filter offerings ────────────
+        Map<String, OfferingDto> enrichedMap =
+                buildEnrichedMap(offeringMap, availabilityMap, validSubCategoryIds);
 
-        // ── Step 7: Build section DTOs (drop empty, apply max_items) ──────────
+        // ── Step 7: Build sections ───────────────────────
         List<SectionDto> sectionDtos = buildSections(sections, enrichedMap);
 
-        // ── Step 8: Build response ─────────────────────────────────────────────
+        // ── Step 8: Build response ───────────────────────
         List<BannerDto> bannerDtos = banners.stream()
                 .map(this::toBannerDto)
                 .collect(Collectors.toList());
 
-        List<CategoryTreeDto.CategoryDto> categoryDtos = toCategoryDtos(categoryTree);
+        List<CategoryTreeDto.CategoryDto> categoryDtos = toCategoryDtos(filteredTree);
 
         return new HomepageResponse(bannerDtos, sectionDtos, categoryDtos);
     }
 
-    // ── Inline filter — 4 conditions, no separate class ──────────────────────
+    // 🔥 UPDATED METHOD
+    private Map<String, OfferingDto> buildEnrichedMap(
+            Map<String, OfferingCacheEntry> offeringMap,
+            Map<String, Boolean> availabilityMap,
+            Set<String> validSubCategoryIds) {
 
-    private Map<String, OfferingDto> buildEnrichedMap(Map<String, OfferingCacheEntry> offeringMap) {
         Map<String, OfferingDto> result = new HashMap<>();
+
         for (Map.Entry<String, OfferingCacheEntry> entry : offeringMap.entrySet()) {
             OfferingCacheEntry o = entry.getValue();
+
             if (!o.isVisible()) continue;
             if (!"ACTIVE".equals(o.getSubcategoryStatus())) continue;
             if (!"ACTIVE".equals(o.getCategoryStatus())) continue;
+
+            // availability check
+            if (!availabilityMap.getOrDefault("OFFERING_" + o.getId(), true)) continue;
+
+            // 🔥 CRITICAL FIX: ensure subcategory exists
+            if (!validSubCategoryIds.contains(o.getSubCategoryId())) continue;
+
             result.put(entry.getKey().toUpperCase(), toOfferingDto(o));
         }
+
         return result;
     }
 
     private List<SectionDto> buildSections(List<Section> sections,
                                            Map<String, OfferingDto> enrichedMap) {
         List<SectionDto> result = new ArrayList<>();
+
         for (Section section : sections) {
             List<OfferingDto> offerings = new ArrayList<>();
+
             for (String id : section.getOfferingIds()) {
                 OfferingDto dto = enrichedMap.get(id.toUpperCase());
                 if (dto == null) continue;
+
                 offerings.add(dto);
+
                 if (offerings.size() >= section.getMaxItems()) break;
             }
-            if (offerings.isEmpty()) continue;  // drop empty sections
+
+            if (offerings.isEmpty()) continue;
+
             result.add(new SectionDto(
                     section.getId(),
                     section.getTitle(),
@@ -121,10 +145,46 @@ public class GetHomepageUseCaseImpl implements GetHomepageUseCase {
                     offerings
             ));
         }
+
         return result;
     }
 
-    // ── Inline mappers ────────────────────────────────────────────────────────
+    private CategoryTree filterCategoryTree(CategoryTree tree,
+                                            Map<String, Boolean> availabilityMap) {
+
+        List<CategoryTree.Category> filteredCategories = new ArrayList<>();
+
+        for (CategoryTree.Category category : tree.getCategories()) {
+
+            if (!availabilityMap.getOrDefault("CATEGORY_" + category.getId(), true)) {
+                continue;
+            }
+
+            List<CategoryTree.SubCategory> filteredSubs = new ArrayList<>();
+
+            for (CategoryTree.SubCategory sub : category.getSubcategories()) {
+
+                if (!availabilityMap.getOrDefault("SUBCATEGORY_" + sub.getId(), true)) {
+                    continue;
+                }
+
+                filteredSubs.add(sub);
+            }
+
+            if (!filteredSubs.isEmpty()) {
+                filteredCategories.add(new CategoryTree.Category(
+                        category.getId(),
+                        category.getName(),
+                        category.getImageUrl(),
+                        category.getStatus(),
+                        category.getSortOrder(),
+                        filteredSubs
+                ));
+            }
+        }
+
+        return new CategoryTree(filteredCategories);
+    }
 
     private OfferingDto toOfferingDto(OfferingCacheEntry o) {
         return new OfferingDto(
@@ -163,6 +223,7 @@ public class GetHomepageUseCaseImpl implements GetHomepageUseCase {
                                     sub.getSortOrder()
                             ))
                             .collect(Collectors.toList());
+
                     return new CategoryTreeDto.CategoryDto(
                             cat.getId(),
                             cat.getName(),

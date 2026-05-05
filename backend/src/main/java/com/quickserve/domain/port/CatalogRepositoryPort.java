@@ -1,10 +1,6 @@
 package com.quickserve.domain.port;
 
-import com.quickserve.domain.entity.Banner;
-import com.quickserve.domain.entity.CategoryTree;
-import com.quickserve.domain.entity.MenuOffering;
-import com.quickserve.domain.entity.OfferingCacheEntry;
-import com.quickserve.domain.entity.Section;
+import com.quickserve.domain.entity.*;
 
 import java.util.List;
 import java.util.Map;
@@ -37,4 +33,6 @@ public interface CatalogRepositoryPort {
     List<String> findOfferingIdsByCategory(String categoryId);
 
     List<String> findOfferingIdsBySubCategory(String subCategoryId);
+
+    List<ServiceAvailability> getServiceAvailabilityByPincode(String pincode); // ✅ this
 }

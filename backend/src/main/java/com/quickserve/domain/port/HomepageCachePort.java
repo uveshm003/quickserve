@@ -3,6 +3,7 @@ package com.quickserve.domain.port;
 import com.quickserve.domain.entity.Banner;
 import com.quickserve.domain.entity.CategoryTree;
 import com.quickserve.domain.entity.Section;
+import com.quickserve.domain.entity.ServiceAvailability;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -32,4 +33,9 @@ public interface HomepageCachePort {
     void invalidateSections(String city);
 
     void invalidateCategoryTree();
+
+    List<ServiceAvailability> getServiceAvailability(
+            String pincode,
+            Supplier<List<ServiceAvailability>> dbSupplier
+    );
 }

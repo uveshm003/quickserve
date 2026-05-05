@@ -28,9 +28,10 @@ public class HomepageController {
 
     @GetMapping("/homepage")
     public ResponseEntity<HomepageResponse> getHomepage(
-            @RequestParam(name = "city", defaultValue = "Bangalore") String city) {
+            @RequestParam(name = "city", defaultValue = "Bangalore") String city,
+            @RequestParam(name = "pincode") String pincode) {
 
-        HomepageResponse response = getHomepageUseCase.execute(city);
+        HomepageResponse response = getHomepageUseCase.execute(city, pincode);
         return ResponseEntity.ok(response);
     }
 }

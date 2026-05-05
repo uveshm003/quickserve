@@ -26,17 +26,21 @@ public class CatalogRepositoryAdapter implements CatalogRepositoryPort {
     private final ServiceCategoryJpaRepository categoryRepo;
     private final ServiceOfferingJpaRepository offeringRepo;
 
+    private final ServiceAvailabilityJpaRepository serviceAvailabilityJpaRepository;
+
     private final SectionMapper sectionMapper;
     private final BannerMapper bannerMapper;
     private final CategoryMapper categoryMapper;
     private final OfferingCacheEntryMapper offeringCacheEntryMapper;
     private final MenuOfferingMapper menuOfferingMapper;
 
+
     public CatalogRepositoryAdapter(SectionJpaRepository sectionRepo,
                                     ServiceSubCategoryJpaRepository subCategoryRepo,
                                     BannerJpaRepository bannerRepo,
                                     ServiceCategoryJpaRepository categoryRepo,
                                     ServiceOfferingJpaRepository offeringRepo,
+                                    ServiceAvailabilityJpaRepository serviceAvailabilityJpaRepository,
                                     SectionMapper sectionMapper,
                                     BannerMapper bannerMapper,
                                     CategoryMapper categoryMapper,
@@ -47,6 +51,7 @@ public class CatalogRepositoryAdapter implements CatalogRepositoryPort {
         this.bannerRepo = bannerRepo;
         this.categoryRepo = categoryRepo;
         this.offeringRepo = offeringRepo;
+        this.serviceAvailabilityJpaRepository = serviceAvailabilityJpaRepository;
         this.sectionMapper = sectionMapper;
         this.bannerMapper = bannerMapper;
         this.categoryMapper = categoryMapper;
@@ -124,5 +129,13 @@ public class CatalogRepositoryAdapter implements CatalogRepositoryPort {
     @Override
     public List<String> findOfferingIdsBySubCategory(String subCategoryId) {
         return offeringRepo.findIdsBySubCategoryId(subCategoryId);
+    }
+
+    @Override
+    public List<ServiceAvailability> getServiceAvailabilityByPincode(String pincode) {
+        return serviceAvailabilityJpaRepository.findByPincode(pincode)
+                .stream()
+                .map(ServiceAvailabilityMapper::toDomain)
+                .toList();
     }
 }

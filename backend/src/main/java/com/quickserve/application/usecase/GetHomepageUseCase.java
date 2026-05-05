@@ -15,5 +15,5 @@ public interface GetHomepageUseCase {
      * @param city city identifier (e.g. "Bangalore")
      * @return     assembled, enriched, filtered HomepageResponse — never null
      */
-    HomepageResponse execute(String city);
+    HomepageResponse execute(String city, String pincode);
 }
