@@ -5,9 +5,9 @@ spring:
   # ── Database ────────────────────────────────────────────────────────────────
   # Same DB as Velocity (catalogue-service). Port 3307, same credentials.
   datasource:
-    url: jdbc:mysql://localhost:3306/quickserve?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://db-host.invalid:3306/quickserve?useSSL=true&allowPublicKeyRetrieval=true
     username: root
-    password: root
+    password: ***REMOVED***
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       pool-name: homepage-pool
