@@ -31,18 +31,18 @@ spring:
   # Run with: docker run -d -p 6379:6379 --name redis redis:latest
   data:
     redis:
-      host: localhost
+      host: kind-guppy-98386.upstash.io
       port: 6379
       timeout: 2000ms
-      # No password for local Docker Redis — leave blank
-      password:
+      password: ***REMOVED***
+      ssl:
+        enabled: true
       lettuce:
         pool:
           max-active: 16
           max-idle: 8
           min-idle: 2
           max-wait: 1000ms
-
   # Flyway disabled — using ddl-auto instead (same as Velocity)
   flyway:
     enabled: false
