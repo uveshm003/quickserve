@@ -65,3 +65,7 @@ logging:
     com.quickserveglobal.homepage: DEBUG
     org.springframework.web: DEBUG
     org.hibernate.SQL: DEBUG
+
+quickserve:
+  sqs:
+    dispatch-queue-url: https://sqs.ap-south-1.amazonaws.com/ACCOUNT_ID/QUEUE_NAME
