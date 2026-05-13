@@ -1,0 +1,59 @@
+package com.quickserve.infrastructure.persistence.mapper;
+
+import com.quickserve.domain.entity.Order;
+import com.quickserve.infrastructure.persistence.entity.OrderJpaEntity;
+
+/**
+ * Maps between Order domain entity and OrderJpaEntity.
+ * Pure functions — no Spring dependencies.
+ */
+public final class OrderMapper {
+
+    private OrderMapper() {}
+
+    public static OrderJpaEntity toJpa(Order o) {
+        OrderJpaEntity e = new OrderJpaEntity();
+        e.setId(o.getId());
+        e.setCustomerId(o.getCustomerId());
+        e.setPincode(o.getPincode());
+        e.setCity(o.getCity());
+        e.setSubcategoryId(o.getSubcategoryId());
+        e.setOfferingId(o.getOfferingId());
+        e.setExtraId(o.getExtraId());
+        e.setQuantity(o.getQuantity());
+        e.setUnitPrice(o.getUnitPrice());
+        e.setTotalPrice(o.getTotalPrice());
+        e.setTax(o.getTax());
+        e.setFinalAmount(o.getFinalAmount());
+        e.setScheduledTime(o.getScheduledTime());
+        e.setPartnerId(o.getPartnerId());
+        e.setStatus(o.getStatus().name());
+        e.setPaymentStatus(o.getPaymentStatus().name());
+        e.setPaymentRef(o.getPaymentRef());
+        e.setCreatedAt(o.getCreatedAt());
+        return e;
+    }
+
+    public static Order toDomain(OrderJpaEntity e) {
+        return new Order(
+                e.getId(),
+                e.getCustomerId(),
+                e.getPincode(),
+                e.getCity(),
+                e.getSubcategoryId(),
+                e.getOfferingId(),
+                e.getExtraId(),
+                e.getQuantity(),
+                e.getUnitPrice(),
+                e.getTotalPrice(),
+                e.getTax(),
+                e.getFinalAmount(),
+                e.getScheduledTime(),
+                Order.Status.valueOf(e.getStatus()),
+                Order.PaymentStatus.valueOf(e.getPaymentStatus()),
+                e.getPaymentRef(),
+                e.getPartnerId(),
+                e.getCreatedAt()
+        );
+    }
+}
