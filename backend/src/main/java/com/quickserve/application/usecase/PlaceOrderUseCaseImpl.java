@@ -55,7 +55,7 @@ public class PlaceOrderUseCaseImpl implements PlaceOrderUseCase {
     public PlaceOrderResponse execute(PlaceOrderRequest req) {
 
         // ── Step 1: Build and persist order ───────────────────────────────────
-        String orderId = UUID.randomUUID().toString();
+        String orderId = UUID.randomUUID().toString();// we have to write a function for generating order id
         LocalDateTime now = LocalDateTime.now();
 
         Order order = new Order(
@@ -87,7 +87,7 @@ public class PlaceOrderUseCaseImpl implements PlaceOrderUseCase {
         orderRepository.updateStatus(orderId, Order.Status.DISPATCHING);
 
         // ── Step 3: Publish to SQS ────────────────────────────────────────────
-        publishDispatchMessage(order);
+       publishDispatchMessage(order);
         log.info("Dispatch message published to SQS — orderId={}", orderId);
 
         // ── Step 4: Return slim response ──────────────────────────────────────
