@@ -2,6 +2,7 @@ package com.quickserve.presentation;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.quickserve.application.dto.PaymentWebhookResponse;
 import com.quickserve.application.dto.RazorpayWebhookRequest;
 import com.quickserve.application.usecase.HandleRazorpayWebhookUseCase;
 import com.quickserve.infrastructure.payment.RazorpayService;
@@ -42,7 +43,7 @@ public class PaymentWebhookController {
     }
 
     @PostMapping("/webhook")
-    public ResponseEntity<Void> webhook(
+    public ResponseEntity<PaymentWebhookResponse> webhook(
 
             @RequestBody
             String body,
@@ -113,12 +114,13 @@ public class PaymentWebhookController {
                     signature
             );
 
-            handleRazorpayWebhookUseCase
-                    .execute(request);
+            PaymentWebhookResponse response =
+                    handleRazorpayWebhookUseCase
+                            .execute(request);
 
             return ResponseEntity
-                    .ok()
-                    .build();
+                    .ok(response);
+
 
         } catch (Exception ex) {
 

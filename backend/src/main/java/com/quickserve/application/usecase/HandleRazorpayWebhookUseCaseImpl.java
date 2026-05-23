@@ -2,6 +2,7 @@ package com.quickserve.application.usecase;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.quickserve.application.dto.RazorpayWebhookRequest;
+import com.quickserve.application.dto.PaymentWebhookResponse;
 import com.quickserve.domain.entity.AppException;
 import com.quickserve.domain.entity.Order;
 import com.quickserve.domain.entity.Payment;
@@ -21,7 +22,6 @@ import java.util.Map;
 @Service
 public class HandleRazorpayWebhookUseCaseImpl
         implements HandleRazorpayWebhookUseCase {
-
 
     private static final Logger log =
             LoggerFactory.getLogger(
@@ -71,7 +71,7 @@ public class HandleRazorpayWebhookUseCaseImpl
     }
 
     @Override
-    public void execute(
+    public PaymentWebhookResponse  execute(
             RazorpayWebhookRequest request
     ) {
 
@@ -87,26 +87,6 @@ public class HandleRazorpayWebhookUseCaseImpl
                                         request.getRazorpayOrderId()
                                 )
                         );
-
-        boolean valid =
-                razorpayService.verifySignature(
-                        request.getRazorpayOrderId(),
-                        request.getRazorpayPaymentId(),
-                        request.getRazorpaySignature()
-                );
-
-        if (!valid) {
-
-            payment.setPaymentStatus("FAILED");
-
-            paymentRepository.save(payment);
-
-            throw new AppException(
-                    "INVALID_SIGNATURE",
-                    "Razorpay signature invalid",
-                    request.getRazorpayOrderId()
-            );
-        }
 
         payment.setPaymentStatus("PAID");
 
@@ -142,11 +122,18 @@ public class HandleRazorpayWebhookUseCaseImpl
                 Order.Status.DISPATCHING
         );
 
-        publishDispatchMessage(order);
+//        publishDispatchMessage(order);
 
         log.info(
                 "Webhook processed successfully orderId={}",
                 order.getId()
+        );
+
+        return new PaymentWebhookResponse(
+                true,
+                "Webhook processed successfully",
+                order.getId(),
+                request.getRazorpayPaymentId()
         );
     }
 
@@ -240,6 +227,4 @@ public class HandleRazorpayWebhookUseCaseImpl
             );
         }
     }
-
-
 }
