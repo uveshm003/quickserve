@@ -1,12 +1,15 @@
 package com.quickserve.application.usecase;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.quickserve.application.dto.PlaceOrderRequest;
 import com.quickserve.application.dto.PlaceOrderResponse;
 import com.quickserve.domain.entity.AppException;
 import com.quickserve.domain.entity.Order;
+import com.quickserve.domain.entity.Payment;
+import com.quickserve.domain.entity.RazorpayOrderData;
 import com.quickserve.domain.port.OrderRepositoryPort;
+import com.quickserve.domain.port.PaymentRepositoryPort;
+import com.quickserve.infrastructure.payment.RazorpayService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,128 +23,356 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
+
  * Place Order use case.
  *
- * Responsibilities (Spring Boot side only):
- *  1. Build Order domain entity with status PENDING + payment PAID
- *  2. Persist to MySQL
- *  3. Mark order DISPATCHING
- *  4. Publish dispatch message to SQS
- *  5. Return slim response — Firestore handles all real-time updates from here
+ * Responsibilities:
  *
- * Everything after SQS publish is owned by AWS Lambda.
+ * COD:
+ * * create order
+ * * dispatch immediately
+ *
+ * ONLINE:
+ * * create order
+ * * create payment row
+ * * create Razorpay order
+ * * webhook later triggers dispatch
  */
 @Service
-public class PlaceOrderUseCaseImpl implements PlaceOrderUseCase {
+public class PlaceOrderUseCaseImpl
+        implements PlaceOrderUseCase {
 
-    private static final Logger log = LoggerFactory.getLogger(PlaceOrderUseCaseImpl.class);
+    private static final Logger log =
+            LoggerFactory.getLogger(
+                    PlaceOrderUseCaseImpl.class
+            );
 
-    private final OrderRepositoryPort orderRepository;
-    private final SqsClient           sqsClient;
-    private final ObjectMapper        objectMapper;
+    private final OrderRepositoryPort
+            orderRepository;
+
+    private final PaymentRepositoryPort
+            paymentRepository;
+
+    private final RazorpayService
+            razorpayService;
+
+    private final SqsClient
+            sqsClient;
+
+    private final ObjectMapper
+            objectMapper;
 
     @Value("${quickserve.sqs.dispatch-queue-url}")
     private String dispatchQueueUrl;
 
-    public PlaceOrderUseCaseImpl(OrderRepositoryPort orderRepository,
-                                 SqsClient sqsClient,
-                                 ObjectMapper objectMapper) {
-        this.orderRepository = orderRepository;
-        this.sqsClient       = sqsClient;
-        this.objectMapper    = objectMapper;
+    @Value("${razorpay.key.id}")
+    private String razorpayKeyId;
+
+    public PlaceOrderUseCaseImpl(
+            OrderRepositoryPort orderRepository,
+            PaymentRepositoryPort paymentRepository,
+            RazorpayService razorpayService,
+            SqsClient sqsClient,
+            ObjectMapper objectMapper
+    ) {
+
+
+        this.orderRepository =
+                orderRepository;
+
+        this.paymentRepository =
+                paymentRepository;
+
+        this.razorpayService =
+                razorpayService;
+
+        this.sqsClient =
+                sqsClient;
+
+        this.objectMapper =
+                objectMapper;
+
+
     }
 
     @Override
-    public PlaceOrderResponse execute(PlaceOrderRequest req) {
+    public PlaceOrderResponse execute(
+            PlaceOrderRequest req
+    ) {
 
-        // ── Step 1: Build and persist order ───────────────────────────────────
-        String orderId = UUID.randomUUID().toString();// we have to write a function for generating order id
-        LocalDateTime now = LocalDateTime.now();
+
+        String orderId =
+                UUID.randomUUID().toString();
+
+        LocalDateTime now =
+                LocalDateTime.now();
+
+        boolean onlinePayment =
+                !req.getPaymentMethod()
+                        .equalsIgnoreCase("COD");
+
+        // ── Create Order ─────────────────────────────────────────────────────
 
         Order order = new Order(
+
                 orderId,
+
                 req.getCustomerId(),
+
                 req.getPincode(),
+
                 req.getCity(),
+
                 req.getSubcategoryId(),
+
                 req.getOfferingId(),
+
                 req.getExtraId(),
-                req.getQuantity() <= 0 ? 1 : req.getQuantity(),
+
+                req.getQuantity() <= 0
+                        ? 1
+                        : req.getQuantity(),
+
                 req.getUnitPrice(),
+
                 req.getTotalPrice(),
+
                 req.getTax(),
+
                 req.getFinalAmount(),
+
                 req.getScheduledTime(),
-                Order.Status.PENDING,
-                Order.PaymentStatus.PAID,   // payment confirmed before this call
-                req.getPaymentRef(),
-                null,                       // partnerId — null until Lambda assigns
+
+                onlinePayment
+                        ? Order.Status.PENDING
+                        : Order.Status.DISPATCHING,
+
+                onlinePayment
+                        ? Order.PaymentStatus.PENDING
+                        : Order.PaymentStatus.PAID,
+
+                null,
+
+                null,
+
                 now
         );
 
         order = orderRepository.save(order);
-        log.info("Order saved — orderId={} customerId={}", orderId, req.getCustomerId());
 
-        // ── Step 2: Mark DISPATCHING ──────────────────────────────────────────
-        order.markDispatching();
-        orderRepository.updateStatus(orderId, Order.Status.DISPATCHING);
+        log.info(
+                "Order saved — orderId={}",
+                orderId
+        );
 
-        // ── Step 3: Publish to SQS ────────────────────────────────────────────
-       publishDispatchMessage(order);
-        log.info("Dispatch message published to SQS — orderId={}", orderId);
+        // ── ONLINE PAYMENT FLOW ─────────────────────────────────────────────
 
-        // ── Step 4: Return slim response ──────────────────────────────────────
+        if (onlinePayment) {
+
+            RazorpayOrderData razorpayOrder =
+                    razorpayService.createOrder(
+                            req.getFinalAmount(),
+                            "INR",
+                            orderId
+                    );
+
+            Payment payment =
+                    new Payment();
+
+            payment.setPaymentId(
+                    UUID.randomUUID().toString()
+            );
+
+            payment.setOrderId(orderId);
+
+            payment.setRazorpayOrderId(
+                    razorpayOrder
+                            .getRazorpayOrderId()
+            );
+
+            payment.setPaymentMethod(
+                    req.getPaymentMethod()
+            );
+
+            payment.setAmount(
+                    req.getFinalAmount()
+            );
+
+            payment.setCurrency("INR");
+
+            payment.setPaymentStatus(
+                    "PENDING"
+            );
+
+            payment.setGatewayName(
+                    "RAZORPAY"
+            );
+
+            payment.setWebhookReceived(
+                    false
+            );
+
+            payment.setCreatedAt(now);
+
+            payment.setUpdatedAt(now);
+
+            paymentRepository.save(payment);
+
+            return new PlaceOrderResponse(
+
+                    orderId,
+
+                    Order.Status.PENDING.name(),
+
+                    req.getFinalAmount(),
+
+                    true,
+
+                    "PENDING",
+
+                    razorpayOrder
+                            .getRazorpayOrderId(),
+
+                    razorpayKeyId,
+
+                    req.getScheduledTime(),
+
+                    now
+            );
+        }
+
+        // ── COD FLOW ────────────────────────────────────────────────────────
+
+        publishDispatchMessage(order);
+
+        log.info(
+                "Dispatch message published — orderId={}",
+                orderId
+        );
+
         return new PlaceOrderResponse(
+
                 orderId,
+
                 Order.Status.DISPATCHING.name(),
+
                 req.getFinalAmount(),
+
+                false,
+
+                "PAID",
+
+                null,
+
+                null,
+
                 req.getScheduledTime(),
+
                 now
         );
+
+
     }
 
-    // ── Private ───────────────────────────────────────────────────────────────
+    // ── Private ─────────────────────────────────────────────────────────────
 
-    private void publishDispatchMessage(Order order) {
-        // Build the SQS message body — this is what Lambda receives
-        Map<String, Object> message = new HashMap<>();
-        message.put("orderId",        order.getId());
-        message.put("customerId",     order.getCustomerId());
-        message.put("subcategoryId",  order.getSubcategoryId());
-        message.put("offeringId",     order.getOfferingId());
-        message.put("extraId",        order.getExtraId());
-        message.put("pincode",        order.getPincode());
-        message.put("city",           order.getCity());
-        message.put("scheduledTime",  order.getScheduledTime().toString());
-        message.put("finalAmount",    order.getFinalAmount());
-        message.put("paymentRef",     order.getPaymentRef());
+    private void publishDispatchMessage(
+            Order order
+    ) {
+
+
+        Map<String, Object> message =
+                new HashMap<>();
+
+        message.put(
+                "jobId",
+                "JOB-" + order.getId()
+        );
+
+        message.put(
+                "orderId",
+                order.getId()
+        );
+
+        message.put(
+                "customerId",
+                order.getCustomerId()
+        );
+
+        message.put(
+                "subcategoryId",
+                order.getSubcategoryId()
+        );
+
+        message.put(
+                "offeringId",
+                order.getOfferingId()
+        );
+
+        message.put(
+                "offeringName",
+                "Deep Cleaning"
+        );
+
+        message.put(
+                "pincode",
+                order.getPincode()
+        );
+
+        message.put(
+                "city",
+                order.getCity()
+        );
+
+        message.put(
+                "requestedTime",
+                order.getScheduledTime().toString()
+        );
+
+        message.put(
+                "finalAmount",
+                order.getFinalAmount()
+        );
+
+        message.put(
+                "autoAssignRequested",
+                false
+        );
 
         try {
-            String body = objectMapper.writeValueAsString(message);
 
-            SendMessageRequest sendRequest = SendMessageRequest.builder()
-                    .queueUrl(dispatchQueueUrl)
-                    .messageBody(body)
-                    // MessageGroupId not needed for standard queue.
-                    // If you use a FIFO queue, uncomment below:
-                    // .messageGroupId(order.getPincode())
-                    // .messageDeduplicationId(order.getId())
-                    .build();
+            String body =
+                    objectMapper
+                            .writeValueAsString(
+                                    message
+                            );
 
-            sqsClient.sendMessage(sendRequest);
+            SendMessageRequest request =
+                    SendMessageRequest
+                            .builder()
+                            .queueUrl(
+                                    dispatchQueueUrl
+                            )
+                            .messageBody(body)
+                            .build();
 
-        } catch (JsonProcessingException e) {
-            // This should never happen — all fields are primitives or strings.
-            // If it does, order is already saved as DISPATCHING — Lambda DLQ handles it.
-            log.error("Failed to serialize SQS message for orderId={}", order.getId(), e);
-            throw new AppException("SQS_SERIALIZATION_ERROR",
-                    "Failed to publish order to dispatch queue",
-                    order.getId());
-        } catch (Exception e) {
-            log.error("SQS publish failed for orderId={}", order.getId(), e);
-            throw new AppException("SQS_PUBLISH_FAILED",
-                    "Dispatch queue unavailable. Please try again.",
-                    order.getId());
+            sqsClient.sendMessage(request);
+
+        } catch (Exception ex) {
+
+            log.error(
+                    "SQS publish failed orderId={}",
+                    order.getId(),
+                    ex
+            );
+
+            throw new AppException(
+                    "SQS_PUBLISH_FAILED",
+                    "Dispatch queue unavailable",
+                    order.getId()
+            );
         }
+
+
     }
 }

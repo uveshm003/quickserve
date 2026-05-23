@@ -36,6 +36,7 @@ public class Order {
      * FAILED  → gateway returned failure; order should not proceed
      */
     public enum PaymentStatus {
+        PENDING,
         PAID,
         AWAITING,
         FAILED

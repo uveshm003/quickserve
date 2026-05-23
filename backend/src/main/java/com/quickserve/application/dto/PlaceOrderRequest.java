@@ -9,13 +9,18 @@ import jakarta.validation.constraints.Pattern;
 import java.time.LocalDateTime;
 
 /**
+
  * Request body for POST /api/v1/orders/place.
  *
- * The client sends the validated cart summary fields (from /cart/validate)
- * plus scheduling and payment context.
+ * The client sends validated cart summary data
+ * along with scheduling and payment method.
  *
- * Payment is assumed complete before this call — gateway handled externally.
- * paymentRef is the transaction ID returned by the gateway.
+ * For ONLINE payments:
+ * * backend creates Razorpay order
+ * * webhook later confirms payment
+ *
+ * For COD:
+ * * dispatch starts immediately
  */
 public class PlaceOrderRequest {
 
@@ -23,13 +28,12 @@ public class PlaceOrderRequest {
     private String customerId;
 
     @NotBlank(message = "pincode is required")
-    @Pattern(regexp = "\\d{6}", message = "pincode must be exactly 6 digits")
     private String pincode;
 
     @NotBlank(message = "city is required")
     private String city;
 
-    // ── What was ordered ──────────────────────────────────────────────────────
+    // ── Ordered Service ──────────────────────────────────────────────────────
 
     @NotBlank(message = "subcategoryId is required")
     private String subcategoryId;
@@ -37,13 +41,15 @@ public class PlaceOrderRequest {
     @NotBlank(message = "offeringId is required")
     private String offeringId;
 
-    private String extraId;   // nullable — null when offering has no extras
+    private String extraId;
 
-    @Min(value = 1, message = "quantity must be at least 1")
+    @Min(
+            value = 1,
+            message = "quantity must be at least 1"
+    )
     private int quantity = 1;
 
-    // ── Pricing snapshot from /cart/validate ─────────────────────────────────
-    // These values come straight from CartSummary — never recomputed here.
+    // ── Pricing Snapshot ────────────────────────────────────────────────────
 
     @NotNull(message = "unitPrice is required")
     private Integer unitPrice;
@@ -57,55 +63,124 @@ public class PlaceOrderRequest {
     @NotNull(message = "finalAmount is required")
     private Integer finalAmount;
 
-    // ── Scheduling ────────────────────────────────────────────────────────────
+    // ── Scheduling ──────────────────────────────────────────────────────────
 
     @NotNull(message = "scheduledTime is required")
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime scheduledTime;
 
-    // ── Payment ───────────────────────────────────────────────────────────────
+    // ── Payment ─────────────────────────────────────────────────────────────
 
-    @NotBlank(message = "paymentRef is required")
-    private String paymentRef;   // gateway transaction ID — presence = payment confirmed
+    @NotBlank(message = "paymentMethod is required")
+    private String paymentMethod;
 
-    // ── Getters / Setters ─────────────────────────────────────────────────────
+    // ── Getters / Setters ───────────────────────────────────────────────────
 
-    public String getCustomerId()              { return customerId; }
-    public void   setCustomerId(String v)      { this.customerId = v; }
+    public String getCustomerId() {
+        return customerId;
+    }
 
-    public String getPincode()                 { return pincode; }
-    public void   setPincode(String v)         { this.pincode = v; }
+    public void setCustomerId(String customerId) {
+        this.customerId = customerId;
+    }
 
-    public String getCity()                    { return city; }
-    public void   setCity(String v)            { this.city = v; }
+    public String getPincode() {
+        return pincode;
+    }
 
-    public String getSubcategoryId()           { return subcategoryId; }
-    public void   setSubcategoryId(String v)   { this.subcategoryId = v; }
+    public void setPincode(String pincode) {
+        this.pincode = pincode;
+    }
 
-    public String getOfferingId()              { return offeringId; }
-    public void   setOfferingId(String v)      { this.offeringId = v; }
+    public String getCity() {
+        return city;
+    }
 
-    public String getExtraId()                 { return extraId; }
-    public void   setExtraId(String v)         { this.extraId = v; }
+    public void setCity(String city) {
+        this.city = city;
+    }
 
-    public int    getQuantity()                { return quantity; }
-    public void   setQuantity(int v)           { this.quantity = v; }
+    public String getSubcategoryId() {
+        return subcategoryId;
+    }
 
-    public Integer getUnitPrice()              { return unitPrice; }
-    public void    setUnitPrice(Integer v)     { this.unitPrice = v; }
+    public void setSubcategoryId(String subcategoryId) {
+        this.subcategoryId = subcategoryId;
+    }
 
-    public Integer getTotalPrice()             { return totalPrice; }
-    public void    setTotalPrice(Integer v)    { this.totalPrice = v; }
+    public String getOfferingId() {
+        return offeringId;
+    }
 
-    public Integer getTax()                    { return tax; }
-    public void    setTax(Integer v)           { this.tax = v; }
+    public void setOfferingId(String offeringId) {
+        this.offeringId = offeringId;
+    }
 
-    public Integer getFinalAmount()            { return finalAmount; }
-    public void    setFinalAmount(Integer v)   { this.finalAmount = v; }
+    public String getExtraId() {
+        return extraId;
+    }
 
-    public LocalDateTime getScheduledTime()            { return scheduledTime; }
-    public void          setScheduledTime(LocalDateTime v) { this.scheduledTime = v; }
+    public void setExtraId(String extraId) {
+        this.extraId = extraId;
+    }
 
-    public String getPaymentRef()              { return paymentRef; }
-    public void   setPaymentRef(String v)      { this.paymentRef = v; }
+    public int getQuantity() {
+        return quantity;
+    }
+
+    public void setQuantity(int quantity) {
+        this.quantity = quantity;
+    }
+
+    public Integer getUnitPrice() {
+        return unitPrice;
+    }
+
+    public void setUnitPrice(Integer unitPrice) {
+        this.unitPrice = unitPrice;
+    }
+
+    public Integer getTotalPrice() {
+        return totalPrice;
+    }
+
+    public void setTotalPrice(Integer totalPrice) {
+        this.totalPrice = totalPrice;
+    }
+
+    public Integer getTax() {
+        return tax;
+    }
+
+    public void setTax(Integer tax) {
+        this.tax = tax;
+    }
+
+    public Integer getFinalAmount() {
+        return finalAmount;
+    }
+
+    public void setFinalAmount(Integer finalAmount) {
+        this.finalAmount = finalAmount;
+    }
+
+    public LocalDateTime getScheduledTime() {
+        return scheduledTime;
+    }
+
+    public void setScheduledTime(
+            LocalDateTime scheduledTime
+    ) {
+        this.scheduledTime = scheduledTime;
+    }
+
+    public String getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(
+            String paymentMethod
+    ) {
+        this.paymentMethod = paymentMethod;
+    }
 }

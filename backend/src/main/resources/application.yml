@@ -68,4 +68,12 @@ logging:
 
 quickserve:
   sqs:
-    dispatch-queue-url: https://sqs.ap-south-1.amazonaws.com/ACCOUNT_ID/QUEUE_NAME
+    dispatch-queue-url: https://sqs.us-east-1.amazonaws.com/489922707150/quickserve-dispatch-queue
+
+razorpay:
+  key:
+    id: rzp_test_Sqr1X4IOCZ3RNu
+    secret: ***REMOVED***
+
+  webhook:
+    secret: ***REMOVED***

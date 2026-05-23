@@ -11,7 +11,7 @@ public class AwsSqsConfig {
     @Bean
     public SqsClient sqsClient() {
         return SqsClient.builder()
-                .region(Region.AP_SOUTH_1)   // Mumbai
+                .region(Region.US_EAST_1)   // Mumbai
                 .build();
     }
 }
