@@ -1,5 +1,7 @@
 package com.quickserve.application.usecase;
-
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.DeserializationContext;
 import com.quickserve.application.dto.*;
 import com.quickserve.domain.entity.*;
 import com.quickserve.domain.port.*;
@@ -11,23 +13,34 @@ import java.util.stream.Collectors;
 @Service
 public class GetHomepageUseCaseImpl implements GetHomepageUseCase {
 
+
     private final HomepageCachePort homepageCachePort;
     private final OfferingCachePort offeringCachePort;
     private final CatalogRepositoryPort catalogRepositoryPort;
     private final ServiceAvailabilityPort serviceAvailabilityPort;
+    private final GeneralDataRepositoryPort generalDataRepositoryPort;
+    private final ObjectMapper objectMapper;
 
-    public GetHomepageUseCaseImpl(HomepageCachePort homepageCachePort,
-                                  OfferingCachePort offeringCachePort,
-                                  CatalogRepositoryPort catalogRepositoryPort,
-                                  ServiceAvailabilityPort serviceAvailabilityPort) {
+    public GetHomepageUseCaseImpl(
+            HomepageCachePort homepageCachePort,
+            OfferingCachePort offeringCachePort,
+            CatalogRepositoryPort catalogRepositoryPort,
+            ServiceAvailabilityPort serviceAvailabilityPort,
+            GeneralDataRepositoryPort generalDataRepositoryPort,
+            ObjectMapper objectMapper
+    ) {
         this.homepageCachePort = homepageCachePort;
         this.offeringCachePort = offeringCachePort;
         this.catalogRepositoryPort = catalogRepositoryPort;
         this.serviceAvailabilityPort = serviceAvailabilityPort;
+        this.generalDataRepositoryPort = generalDataRepositoryPort;
+        this.objectMapper = objectMapper;
     }
 
     @Override
     public HomepageResponse execute(String city, String pincode) {
+        //Optional<GeneralData> generalData = generalDataRepositoryPort.getGeneralData("pincode");
+        validatePincode(pincode);
 
         // ── Step 1: Get banners ──────────────────────────
         List<Banner> banners = homepageCachePort.getBanners(city,
@@ -233,5 +246,60 @@ public class GetHomepageUseCaseImpl implements GetHomepageUseCase {
                     );
                 })
                 .collect(Collectors.toList());
+    }
+
+    private void validatePincode(
+            String pincode
+    ) {
+
+        Optional<GeneralData> generalData =
+                generalDataRepositoryPort.getGeneralData("pincode");
+
+        if (generalData.isEmpty()) {
+            throw new RuntimeException(
+                    "Pincode configuration not found"
+            );
+        }
+
+        try {
+
+            String value =
+                    generalData.get().getValue().toString();
+
+            Map<String, List<String>> map =
+                    objectMapper.readValue(
+                            value,
+                            new TypeReference<Map<String, List<String>>>() {
+                            }
+                    );
+
+            List<String> availablePincodes =
+                    map.getOrDefault(
+                            "available_pincode",
+                            Collections.emptyList()
+                    );
+
+            boolean isAvailable = availablePincodes.contains(pincode);
+
+            if (!isAvailable) {
+                throw new AppException(
+                        "SERVICE_NOT_AVAILABLE",
+                        "We aren't serving at your place yet",
+                        "Your location is outside the serviceable area, we will be back soon"
+                );
+            }
+
+        } catch (AppException ex) {
+            throw ex; // preserve business exception
+
+        } catch (Exception ex) {
+            throw new AppException(
+                    "PINCODE_VALIDATION_FAILED",
+                    "Unable to validate service availability at the moment",
+                    ex.getMessage()
+            );
+        }
+
+
     }
 }

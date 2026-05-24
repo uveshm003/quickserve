@@ -1,11 +1,10 @@
 package com.quickserve.domain.port;
 
-import com.quickserve.domain.entity.Banner;
-import com.quickserve.domain.entity.CategoryTree;
-import com.quickserve.domain.entity.Section;
-import com.quickserve.domain.entity.ServiceAvailability;
+import com.quickserve.domain.entity.*;
+import com.quickserve.infrastructure.persistence.entity.GeneralDataEntity;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
@@ -38,4 +37,5 @@ public interface HomepageCachePort {
             String pincode,
             Supplier<List<ServiceAvailability>> dbSupplier
     );
+
 }

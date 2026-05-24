@@ -2,10 +2,7 @@ package com.quickserve.infrastructure.cache;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.quickserve.domain.entity.Banner;
-import com.quickserve.domain.entity.CategoryTree;
-import com.quickserve.domain.entity.Section;
-import com.quickserve.domain.entity.ServiceAvailability;
+import com.quickserve.domain.entity.*;
 import com.quickserve.domain.port.HomepageCachePort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,6 +11,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
