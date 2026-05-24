@@ -154,6 +154,7 @@ public class PlaceOrderUseCaseImpl
                 null,
 
                 null,
+                null,// assignedAt
 
                 now
         );

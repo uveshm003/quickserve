@@ -13,6 +13,7 @@ public final class OrderMapper {
 
     public static OrderJpaEntity toJpa(Order o) {
         OrderJpaEntity e = new OrderJpaEntity();
+
         e.setId(o.getId());
         e.setCustomerId(o.getCustomerId());
         e.setPincode(o.getPincode());
@@ -27,10 +28,12 @@ public final class OrderMapper {
         e.setFinalAmount(o.getFinalAmount());
         e.setScheduledTime(o.getScheduledTime());
         e.setPartnerId(o.getPartnerId());
+        e.setAssignedAt(o.getAssignedAt());
         e.setStatus(o.getStatus().name());
         e.setPaymentStatus(o.getPaymentStatus().name());
         e.setPaymentRef(o.getPaymentRef());
         e.setCreatedAt(o.getCreatedAt());
+
         return e;
     }
 
@@ -53,6 +56,7 @@ public final class OrderMapper {
                 Order.PaymentStatus.valueOf(e.getPaymentStatus()),
                 e.getPaymentRef(),
                 e.getPartnerId(),
+                e.getAssignedAt(),
                 e.getCreatedAt()
         );
     }

@@ -3,10 +3,6 @@ package com.quickserve.infrastructure.persistence.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-/**
- * JPA entity mapping to the `orders` table.
- * Keep in infrastructure layer — never expose to domain or application.
- */
 @Entity
 @Table(name = "orders")
 public class OrderJpaEntity {
@@ -21,7 +17,7 @@ public class OrderJpaEntity {
     @Column(name = "pincode", nullable = false, length = 6)
     private String pincode;
 
-    @Column(name = "city", nullable = false, length = 50)
+    @Column(name = "city", nullable =false, length = 50)
     private String city;
 
     @Column(name = "subcategory_id", nullable = false, length = 36)
@@ -54,17 +50,12 @@ public class OrderJpaEntity {
     @Column(name = "partner_id", length = 10)
     private String partnerId;
 
-    /**
-     * Stored as VARCHAR(30) — matches Order.Status enum names exactly:
-     * PENDING | DISPATCHING | PARTNER_ASSIGNED | PARTNER_CONFIRMED |
-     * SERVICE_ONGOING | COMPLETED | CANCELLED
-     */
+    @Column(name = "assigned_at")
+    private LocalDateTime assignedAt;   // NEW
+
     @Column(name = "status", nullable = false, length = 30)
     private String status;
 
-    /**
-     * PAID | AWAITING | FAILED
-     */
     @Column(name = "payment_status", nullable = false, length = 20)
     private String paymentStatus;
 
@@ -72,7 +63,7 @@ public class OrderJpaEntity {
     private String paymentRef;
 
     @Column(name = "cancellation_reason", length = 100)
-    private String cancellationReason;   // NO_PARTNERS_FOUND | CUSTOMER_CANCELLED | etc.
+    private String cancellationReason;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -82,8 +73,13 @@ public class OrderJpaEntity {
 
     @PrePersist
     protected void onCreate() {
-        if (createdAt == null) createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+
+        if (updatedAt == null) {
+            updatedAt = LocalDateTime.now();
+        }
     }
 
     @PreUpdate
@@ -91,65 +87,171 @@ public class OrderJpaEntity {
         updatedAt = LocalDateTime.now();
     }
 
-    // ── Getters / Setters ─────────────────────────────────────────────────────
+    public String getId() {
+        return id;
+    }
 
-    public String getId()                      { return id; }
-    public void   setId(String id)             { this.id = id; }
+    public void setId(String id) {
+        this.id = id;
+    }
 
-    public String getCustomerId()              { return customerId; }
-    public void   setCustomerId(String v)      { this.customerId = v; }
+    public String getCustomerId() {
+        return customerId;
+    }
 
-    public String getPincode()                 { return pincode; }
-    public void   setPincode(String v)         { this.pincode = v; }
+    public void setCustomerId(String customerId) {
+        this.customerId = customerId;
+    }
 
-    public String getCity()                    { return city; }
-    public void   setCity(String v)            { this.city = v; }
+    public String getPincode() {
+        return pincode;
+    }
 
-    public String getSubcategoryId()           { return subcategoryId; }
-    public void   setSubcategoryId(String v)   { this.subcategoryId = v; }
+    public void setPincode(String pincode) {
+        this.pincode = pincode;
+    }
 
-    public String getOfferingId()              { return offeringId; }
-    public void   setOfferingId(String v)      { this.offeringId = v; }
+    public String getCity() {
+        return city;
+    }
 
-    public String getExtraId()                 { return extraId; }
-    public void   setExtraId(String v)         { this.extraId = v; }
+    public void setCity(String city) {
+        this.city = city;
+    }
 
-    public int    getQuantity()                { return quantity; }
-    public void   setQuantity(int v)           { this.quantity = v; }
+    public String getSubcategoryId() {
+        return subcategoryId;
+    }
 
-    public int    getUnitPrice()               { return unitPrice; }
-    public void   setUnitPrice(int v)          { this.unitPrice = v; }
+    public void setSubcategoryId(String subcategoryId) {
+        this.subcategoryId = subcategoryId;
+    }
 
-    public int    getTotalPrice()              { return totalPrice; }
-    public void   setTotalPrice(int v)         { this.totalPrice = v; }
+    public String getOfferingId() {
+        return offeringId;
+    }
 
-    public int    getTax()                     { return tax; }
-    public void   setTax(int v)                { this.tax = v; }
+    public void setOfferingId(String offeringId) {
+        this.offeringId = offeringId;
+    }
 
-    public int    getFinalAmount()             { return finalAmount; }
-    public void   setFinalAmount(int v)        { this.finalAmount = v; }
+    public String getExtraId() {
+        return extraId;
+    }
 
-    public LocalDateTime getScheduledTime()            { return scheduledTime; }
-    public void          setScheduledTime(LocalDateTime v) { this.scheduledTime = v; }
+    public void setExtraId(String extraId) {
+        this.extraId = extraId;
+    }
 
-    public String getPartnerId()               { return partnerId; }
-    public void   setPartnerId(String v)       { this.partnerId = v; }
+    public int getQuantity() {
+        return quantity;
+    }
 
-    public String getStatus()                  { return status; }
-    public void   setStatus(String v)          { this.status = v; }
+    public void setQuantity(int quantity) {
+        this.quantity = quantity;
+    }
 
-    public String getPaymentStatus()           { return paymentStatus; }
-    public void   setPaymentStatus(String v)   { this.paymentStatus = v; }
+    public int getUnitPrice() {
+        return unitPrice;
+    }
 
-    public String getPaymentRef()              { return paymentRef; }
-    public void   setPaymentRef(String v)      { this.paymentRef = v; }
+    public void setUnitPrice(int unitPrice) {
+        this.unitPrice = unitPrice;
+    }
 
-    public String getCancellationReason()              { return cancellationReason; }
-    public void   setCancellationReason(String v)      { this.cancellationReason = v; }
+    public int getTotalPrice() {
+        return totalPrice;
+    }
 
-    public LocalDateTime getCreatedAt()                { return createdAt; }
-    public void          setCreatedAt(LocalDateTime v) { this.createdAt = v; }
+    public void setTotalPrice(int totalPrice) {
+        this.totalPrice = totalPrice;
+    }
 
-    public LocalDateTime getUpdatedAt()                { return updatedAt; }
-    public void          setUpdatedAt(LocalDateTime v) { this.updatedAt = v; }
+    public int getTax() {
+        return tax;
+    }
+
+    public void setTax(int tax) {
+        this.tax = tax;
+    }
+
+    public int getFinalAmount() {
+        return finalAmount;
+    }
+
+    public void setFinalAmount(int finalAmount) {
+        this.finalAmount = finalAmount;
+    }
+
+    public LocalDateTime getScheduledTime() {
+        return scheduledTime;
+    }
+
+    public void setScheduledTime(LocalDateTime scheduledTime) {
+        this.scheduledTime = scheduledTime;
+    }
+
+    public String getPartnerId() {
+        return partnerId;
+    }
+
+    public void setPartnerId(String partnerId) {
+        this.partnerId = partnerId;
+    }
+
+    public LocalDateTime getAssignedAt() {
+        return assignedAt;
+    }
+
+    public void setAssignedAt(LocalDateTime assignedAt) {
+        this.assignedAt = assignedAt;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public String getPaymentStatus() {
+        return paymentStatus;
+    }
+
+    public void setPaymentStatus(String paymentStatus) {
+        this.paymentStatus = paymentStatus;
+    }
+
+    public String getPaymentRef() {
+        return paymentRef;
+    }
+
+    public void setPaymentRef(String paymentRef) {
+        this.paymentRef = paymentRef;
+    }
+
+    public String getCancellationReason() {
+        return cancellationReason;
+    }
+
+    public void setCancellationReason(String cancellationReason) {
+        this.cancellationReason = cancellationReason;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
 }

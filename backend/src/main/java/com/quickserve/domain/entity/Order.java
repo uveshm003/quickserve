@@ -67,6 +67,7 @@ public class Order {
     private Status        status;
     private PaymentStatus paymentStatus;
     private String        paymentRef;   // nullable — gateway transaction ref
+    private LocalDateTime assignedAt;
 
     private final LocalDateTime createdAt;
 
@@ -87,6 +88,7 @@ public class Order {
                  PaymentStatus paymentStatus,
                  String paymentRef,
                  String partnerId,
+                 LocalDateTime assignedAt,
                  LocalDateTime createdAt) {
 
         this.id            = id;
@@ -106,6 +108,7 @@ public class Order {
         this.paymentStatus = paymentStatus;
         this.paymentRef    = paymentRef;
         this.partnerId     = partnerId;
+        this.assignedAt    =assignedAt;
         this.createdAt     = createdAt;
     }
 
@@ -186,5 +189,6 @@ public class Order {
     public Status  getStatus()                 { return status; }
     public PaymentStatus getPaymentStatus()    { return paymentStatus; }
     public String  getPaymentRef()             { return paymentRef; }
+    public LocalDateTime getAssignedAt()        { return assignedAt; }
     public LocalDateTime getCreatedAt()        { return createdAt; }
 }
