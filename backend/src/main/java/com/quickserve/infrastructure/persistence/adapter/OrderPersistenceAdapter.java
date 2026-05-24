@@ -8,6 +8,7 @@ import com.quickserve.infrastructure.persistence.mapper.OrderMapper;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Component
@@ -36,6 +37,23 @@ public class OrderPersistenceAdapter implements OrderRepositoryPort {
     @Transactional
     public void updateStatus(String orderId, Order.Status status) {
         jpa.updateStatus(orderId, status.name());
+    }
+
+
+    @Override
+    @Transactional
+    public int assignPartnerAtomically(
+            String orderId,
+            String partnerId,
+            LocalDateTime scheduledTime
+    ) {
+        return jpa.assignPartnerAtomically(
+                orderId,
+                partnerId,
+                Order.Status.PARTNER_ASSIGNED.name(),
+                scheduledTime,
+                LocalDateTime.now()
+        );
     }
 }
 

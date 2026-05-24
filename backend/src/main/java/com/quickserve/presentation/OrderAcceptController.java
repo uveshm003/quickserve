@@ -17,13 +17,6 @@ public class OrderAcceptController {
         this.placeOrderUseCase = placeOrderUseCase;
     }
 
-    // ── Place Order ───────────────────────────────────────────────────────────
-
-    /**
-     * Customer places an order.
-     * Payment is treated as already completed (gateway TBD).
-     * Returns order details + top-8 partner list + 90s selection window.
-     */
     @PostMapping("/orders/place")
     public ResponseEntity<PlaceOrderResponse> placeOrder(
             @Valid @RequestBody PlaceOrderRequest request) {

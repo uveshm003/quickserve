@@ -7,7 +7,7 @@ import com.quickserve.infrastructure.persistence.entity.OrderJpaEntity;
  * Maps between Order domain entity and OrderJpaEntity.
  * Pure functions — no Spring dependencies.
  */
-public final class OrderMapper {
+public class OrderMapper {
 
     private OrderMapper() {}
 
