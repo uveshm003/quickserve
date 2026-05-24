@@ -46,7 +46,7 @@ public class PaymentPersistenceAdapter
     }
 
     @Override
-    public Optional<Payment> findByOrderId(
+    public Optional<Payment> getByOrderId(
             String orderId
     ) {
 
@@ -57,7 +57,7 @@ public class PaymentPersistenceAdapter
 
     @Override
     public Optional<Payment>
-    findByRazorpayOrderId(
+    fetchByRazorpayOrderId(
             String razorpayOrderId
     ) {
 

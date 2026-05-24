@@ -10,9 +10,9 @@ public interface PaymentRepositoryPort {
 
     Optional<Payment> findByPaymentId(String paymentId);
 
-    Optional<Payment> findByOrderId(String orderId);
+    Optional<Payment> getByOrderId(String orderId);
 
-    Optional<Payment> findByRazorpayOrderId(
+    Optional<Payment> fetchByRazorpayOrderId(
             String razorpayOrderId
     );
 }

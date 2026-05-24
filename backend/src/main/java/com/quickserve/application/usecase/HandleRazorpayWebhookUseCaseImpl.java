@@ -77,7 +77,7 @@ public class HandleRazorpayWebhookUseCaseImpl
 
         Payment payment =
                 paymentRepository
-                        .findByRazorpayOrderId(
+                        .fetchByRazorpayOrderId(
                                 request.getRazorpayOrderId()
                         )
                         .orElseThrow(() ->

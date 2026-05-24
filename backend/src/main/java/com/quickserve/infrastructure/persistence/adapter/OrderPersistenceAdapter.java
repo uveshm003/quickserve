@@ -38,3 +38,9 @@ public class OrderPersistenceAdapter implements OrderRepositoryPort {
         jpa.updateStatus(orderId, status.name());
     }
 }
+
+
+// presentation -- usecase  -- it implements db methods defined in port(interface)
+// usecase -- it imports your repository inteface and calls the method
+// this method -- would obviosuly be implemented by the adapter -- and within the overriden method it would call
+// jpa methods if needed
