@@ -1,39 +1,29 @@
 package com.quickserve.presentation;
 
-import com.quickserve.application.dto.PlaceOrderRequest;
-import com.quickserve.application.dto.PlaceOrderResponse;
-import com.quickserve.application.usecase.PlaceOrderUseCase;
-import jakarta.validation.Valid;
+import com.quickserve.application.dto.OrderAcceptRequest;
+import com.quickserve.application.dto.OrderAcceptResponse;
+import com.quickserve.application.usecase.OrderAcceptUseCase;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+@RestController
+@RequestMapping("/api/v1/partners/jobs")
 public class OrderAcceptController {
 
+    private final OrderAcceptUseCase orderAcceptUseCase;
 
-    private final PlaceOrderUseCase placeOrderUseCase;
-
-
-    public OrderAcceptController(PlaceOrderUseCase placeOrderUseCase) {
-        this.placeOrderUseCase = placeOrderUseCase;
+    public OrderAcceptController(OrderAcceptUseCase orderAcceptUseCase) {
+        this.orderAcceptUseCase = orderAcceptUseCase;
     }
 
-    @PostMapping("/orders/place")
-    public ResponseEntity<PlaceOrderResponse> placeOrder(
-            @Valid @RequestBody PlaceOrderRequest request) {
-        return ResponseEntity.ok(placeOrderUseCase.execute(request));
+    @PostMapping("/respond")
+    public ResponseEntity<OrderAcceptResponse> respondToJob(
+            @RequestHeader("partnerId") String partnerId,
+            @RequestBody OrderAcceptRequest request
+    ) {
+        OrderAcceptResponse response =
+                orderAcceptUseCase.execute(partnerId, request);
+
+        return ResponseEntity.ok(response);
     }
-
-    // ── Cancel ────────────────────────────────────────────────────────────────
-
-    /**
-     * Customer cancels order during dispatch.
-     * Releases all soft-holds. DB status → CANCELLED.
-     * (Full cancellation logic wired in a future CancelOrderUseCase.)
-     */
-    @PostMapping("/orders/{orderId}/cancel")
-    public ResponseEntity<Void> cancelOrder(@PathVariable String orderId) {
-        // TODO: wire CancelOrderUseCase (Phase 2 cleanup)
-        return ResponseEntity.ok().build();
-    }
-
 }
