@@ -6,7 +6,6 @@ import com.quickserve.application.dto.OrderAcceptResponse;
 public interface OrderAcceptUseCase {
 
     OrderAcceptResponse execute(
-            String partnerId,
             OrderAcceptRequest request
     );
 }

@@ -18,11 +18,10 @@ public class OrderAcceptController {
 
     @PostMapping("/respond")
     public ResponseEntity<OrderAcceptResponse> respondToJob(
-            @RequestHeader("partnerId") String partnerId,
             @RequestBody OrderAcceptRequest request
     ) {
         OrderAcceptResponse response =
-                orderAcceptUseCase.execute(partnerId, request);
+                orderAcceptUseCase.execute(request);
 
         return ResponseEntity.ok(response);
     }

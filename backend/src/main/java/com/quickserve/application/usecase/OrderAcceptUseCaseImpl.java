@@ -36,10 +36,24 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
 
     @Override
     @Transactional
-    public OrderAcceptResponse execute(
-            String partnerId,
-            OrderAcceptRequest request
-    ) {
+    public OrderAcceptResponse execute(OrderAcceptRequest request) {
+
+        if (request.getPartnerId() == null || request.getPartnerId().isBlank()) {
+            throw new AppException(
+                    "PARTNER_ID_REQUIRED",
+                    "Partner ID is required",
+                    "Request payload missing partnerId"
+            );
+        }
+
+        if (request.getJobId() == null || request.getJobId().isBlank()) {
+            throw new AppException(
+                    "JOB_ID_REQUIRED",
+                    "Job ID is required",
+                    "Request payload missing jobId"
+            );
+        }
+
         if (request.getAction() == null) {
             throw new AppException(
                     "INVALID_ACTION",
@@ -48,14 +62,18 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
             );
         }
 
+        String partnerId = request.getPartnerId();
+
         validatePartner(partnerId);
 
-        Order order = validateOrder(request.getJobId());
+        PartnerDispatchEvent dispatchEvent =
+                validateDispatchReceived(request.getJobId(), partnerId);
 
-        validateDispatchReceived(request.getJobId(), partnerId);
+        Order order =
+                validateOrder(dispatchEvent.getOrderId());
 
         if (request.getAction() == Action.REJECT) {
-            return handleReject(request, partnerId);
+            return handleReject(order, request, partnerId);
         }
 
         return handleAccept(order, request, partnerId);
@@ -115,7 +133,10 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
         return order;
     }
 
-    private void validateDispatchReceived(String jobId, String partnerId) {
+    private PartnerDispatchEvent validateDispatchReceived(
+            String jobId,
+            String partnerId
+    ) {
         Optional<PartnerDispatchEvent> event =
                 dispatchEventRepository.findByJobIdAndPartnerIdAndEventType(
                         jobId,
@@ -130,16 +151,19 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
                     "jobId=" + jobId + ", partnerId=" + partnerId
             );
         }
+
+        return event.get();
     }
 
     private OrderAcceptResponse handleReject(
+            Order order,
             OrderAcceptRequest request,
             String partnerId
     ) {
         PartnerDispatchEvent rejectedEvent = new PartnerDispatchEvent(
                 UUID.randomUUID().toString(),
                 request.getJobId(),
-                request.getJobId(),
+                order.getId(),
                 partnerId,
                 PartnerDispatchEvent.EventType.REJECTED,
                 null,
@@ -152,7 +176,7 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
                 true,
                 "REJECTED",
                 "Order rejected successfully",
-                request.getJobId(),
+                order.getId(),
                 partnerId
         );
     }
