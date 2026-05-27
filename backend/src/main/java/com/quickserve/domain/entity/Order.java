@@ -68,6 +68,7 @@ public class Order {
     private PaymentStatus paymentStatus;
     private String        paymentRef;   // nullable — gateway transaction ref
     private LocalDateTime assignedAt;
+    private String eventStatusHistory;
 
     private final LocalDateTime createdAt;
     private final Boolean autoAssign;
@@ -91,7 +92,8 @@ public class Order {
                  String partnerId,
                  LocalDateTime assignedAt,
                  LocalDateTime createdAt,
-                 Boolean autoAssign) {
+                 Boolean autoAssign,
+                 String eventStatusHistory) {
 
         this.id            = id;
         this.customerId    = customerId;
@@ -113,6 +115,8 @@ public class Order {
         this.assignedAt    =assignedAt;
         this.createdAt     = createdAt;
         this.autoAssign  =autoAssign;
+        this.eventStatusHistory= eventStatusHistory;
+
     }
 
     // ── Domain behaviour ──────────────────────────────────────────────────────
@@ -195,4 +199,5 @@ public class Order {
     public LocalDateTime getAssignedAt()        { return assignedAt; }
     public LocalDateTime getCreatedAt()        { return createdAt; }
     public Boolean getAutoAssign()             { return autoAssign;}
+    public String getEventStatusHistory()      { return eventStatusHistory;}
 }

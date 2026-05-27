@@ -158,7 +158,8 @@ public class PlaceOrderUseCaseImpl
                 null,// assignedAt
 
                 now,
-                req.getAutoAssign()
+                req.getAutoAssign(),
+                null
 
         );
 

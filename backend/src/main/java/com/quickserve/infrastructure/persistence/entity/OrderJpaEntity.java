@@ -74,6 +74,9 @@ public class OrderJpaEntity {
     @Column(name = "auto_assign", nullable = false)
     private Boolean autoAssign;
 
+    @Column(columnDefinition = "json")
+    private String eventStatusHistory;
+
     @PrePersist
     protected void onCreate() {
         if (createdAt == null) {
@@ -262,6 +265,13 @@ public class OrderJpaEntity {
     }
     public void setAutoAssign( Boolean autoAssign ) {
         this.autoAssign = autoAssign;
+    }
+    public String getEventStatusHistory() {
+        return eventStatusHistory;
+    }
+
+    public void setEventStatusHistory(String eventStatusHistory) {
+        this.eventStatusHistory = eventStatusHistory;
     }
 
 }

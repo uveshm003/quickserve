@@ -34,6 +34,7 @@ public class OrderMapper {
         e.setPaymentRef(o.getPaymentRef());
         e.setCreatedAt(o.getCreatedAt());
         e.setAutoAssign(o.getAutoAssign());
+        e.setEventStatusHistory(o.getEventStatusHistory());
 
         return e;
     }
@@ -59,7 +60,8 @@ public class OrderMapper {
                 e.getPartnerId(),
                 e.getAssignedAt(),
                 e.getCreatedAt(),
-                e.getAutoAssign()
+                e.getAutoAssign(),
+                e.getEventStatusHistory()
         );
     }
 }
