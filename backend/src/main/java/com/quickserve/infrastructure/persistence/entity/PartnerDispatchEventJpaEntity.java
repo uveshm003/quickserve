@@ -18,9 +18,6 @@ public class PartnerDispatchEventJpaEntity {
     @Column(name = "job_id", length = 64, nullable = false)
     private String jobId;
 
-    @Column(name = "order_id", length = 64, nullable = false)
-    private String orderId;
-
     @Column(name = "partner_id", length = 32, nullable = false)
     private String partnerId;
 
@@ -49,13 +46,6 @@ public class PartnerDispatchEventJpaEntity {
         this.jobId = jobId;
     }
 
-    public String getOrderId() {
-        return orderId;
-    }
-
-    public void setOrderId(String orderId) {
-        this.orderId = orderId;
-    }
 
     public String getPartnerId() {
         return partnerId;

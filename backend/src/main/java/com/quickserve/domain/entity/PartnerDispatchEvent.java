@@ -15,7 +15,6 @@ public class PartnerDispatchEvent {
 
     private final String eventId;
     private final String jobId;
-    private final String orderId;
     private final String partnerId;
     private final EventType eventType;
     private final String eventPayload;
@@ -24,7 +23,6 @@ public class PartnerDispatchEvent {
     public PartnerDispatchEvent(
             String eventId,
             String jobId,
-            String orderId,
             String partnerId,
             EventType eventType,
             String eventPayload,
@@ -32,7 +30,6 @@ public class PartnerDispatchEvent {
     ) {
         this.eventId = eventId;
         this.jobId = jobId;
-        this.orderId = orderId;
         this.partnerId = partnerId;
         this.eventType = eventType;
         this.eventPayload = eventPayload;
@@ -45,10 +42,6 @@ public class PartnerDispatchEvent {
 
     public String getJobId() {
         return jobId;
-    }
-
-    public String getOrderId() {
-        return orderId;
     }
 
     public String getPartnerId() {

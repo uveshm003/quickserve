@@ -1,6 +1,7 @@
 package com.quickserve.domain.port;
 
 import com.quickserve.domain.entity.Order;
+import com.quickserve.domain.entity.PartnerDispatchEvent;
 
 import java.time.LocalDateTime;
 import java.util.Optional;

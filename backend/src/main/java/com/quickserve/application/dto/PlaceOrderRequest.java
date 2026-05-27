@@ -41,6 +41,8 @@ public class PlaceOrderRequest {
     @NotBlank(message = "offeringId is required")
     private String offeringId;
 
+
+
     private String extraId;
 
     @Min(
@@ -73,6 +75,8 @@ public class PlaceOrderRequest {
 
     @NotBlank(message = "paymentMethod is required")
     private String paymentMethod;
+
+    private Boolean autoAssign;
 
     // ── Getters / Setters ───────────────────────────────────────────────────
 
@@ -183,4 +187,10 @@ public class PlaceOrderRequest {
     ) {
         this.paymentMethod = paymentMethod;
     }
+    public Boolean getAutoAssign() {return autoAssign;}
+
+    public void setAutoAssign(Boolean autoAssign){
+        this.autoAssign=autoAssign;
+    }
+
 }

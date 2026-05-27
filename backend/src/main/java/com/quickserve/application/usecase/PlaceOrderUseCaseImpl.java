@@ -18,6 +18,7 @@ import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.SendMessageRequest;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -102,7 +103,7 @@ public class PlaceOrderUseCaseImpl
 
 
         String orderId =
-                UUID.randomUUID().toString();
+                generateOrderId(req.getPincode());
 
         LocalDateTime now =
                 LocalDateTime.now();
@@ -156,7 +157,9 @@ public class PlaceOrderUseCaseImpl
                 null,
                 null,// assignedAt
 
-                now
+                now,
+                req.getAutoAssign()
+
         );
 
         order = orderRepository.save(order);
@@ -275,6 +278,20 @@ public class PlaceOrderUseCaseImpl
 
     }
 
+    private String generateOrderId(String pincode) {
+        String suffix = UUID.randomUUID()
+                .toString()
+                .substring(0, 6)
+                .toUpperCase();
+
+        return "QS-ORD-" +
+                LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss")) +
+                "-" +
+                pincode +
+                "-" +
+                suffix;
+    }
+
     // ── Private ─────────────────────────────────────────────────────────────
 
     private void publishDispatchMessage(
@@ -287,13 +304,9 @@ public class PlaceOrderUseCaseImpl
 
         message.put(
                 "jobId",
-                "JOB-" + order.getId()
+                 order.getId()
         );
 
-        message.put(
-                "orderId",
-                order.getId()
-        );
 
         message.put(
                 "customerId",

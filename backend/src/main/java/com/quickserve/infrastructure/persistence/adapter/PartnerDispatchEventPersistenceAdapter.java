@@ -2,7 +2,6 @@ package com.quickserve.infrastructure.persistence.adapter;
 
 import com.quickserve.domain.entity.PartnerDispatchEvent;
 import com.quickserve.domain.port.PartnerDispatchEventRepositoryPort;
-import com.quickserve.infrastructure.persistence.entity.PartnerDispatchEventJpaEntity;
 import com.quickserve.infrastructure.persistence.jpa.PartnerDispatchEventJpaRepository;
 import com.quickserve.infrastructure.persistence.mapper.PartnerDispatchEventMapper;
 import jakarta.transaction.Transactional;
@@ -23,15 +22,6 @@ public class PartnerDispatchEventPersistenceAdapter
     }
 
     @Override
-    @Transactional
-    public PartnerDispatchEvent save(PartnerDispatchEvent event) {
-        PartnerDispatchEventJpaEntity saved =
-                jpa.save(PartnerDispatchEventMapper.toJpa(event));
-
-        return PartnerDispatchEventMapper.toDomain(saved);
-    }
-
-    @Override
     public Optional<PartnerDispatchEvent> findByJobIdAndPartnerIdAndEventType(
             String jobId,
             String partnerId,
@@ -43,5 +33,36 @@ public class PartnerDispatchEventPersistenceAdapter
                         eventType.name()
                 )
                 .map(PartnerDispatchEventMapper::toDomain);
+    }
+
+    @Override
+    @Transactional
+    public PartnerDispatchEvent save(PartnerDispatchEvent event) {
+        return PartnerDispatchEventMapper.toDomain(
+                jpa.save(PartnerDispatchEventMapper.toJpa(event))
+        );
+    }
+
+    @Override
+    @Transactional
+    public void updateEventType(
+            String jobId,
+            String partnerId,
+            PartnerDispatchEvent.EventType currentType,
+            PartnerDispatchEvent.EventType newType
+    ) {
+        int updated = jpa.updateEventType(
+                jobId,
+                partnerId,
+                currentType.name(),
+                newType.name()
+        );
+
+        if (updated == 0) {
+            throw new IllegalStateException(
+                    "Dispatch event status update failed for jobId="
+                            + jobId + ", partnerId=" + partnerId
+            );
+        }
     }
 }

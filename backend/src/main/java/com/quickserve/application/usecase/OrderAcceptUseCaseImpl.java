@@ -13,9 +13,7 @@ import com.quickserve.domain.port.PartnerRepositoryPort;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
@@ -38,6 +36,24 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
     @Transactional
     public OrderAcceptResponse execute(OrderAcceptRequest request) {
 
+        validateRequest(request);
+
+        String partnerId = request.getPartnerId();
+
+        validatePartner(partnerId);
+
+        validateDispatchReceived(request.getJobId(), partnerId);
+
+        Order order = validateOrder(request.getJobId());
+
+        if (request.getAction() == Action.REJECT) {
+            return handleReject(order, request, partnerId);
+        }
+
+        return handleAccept(order, request, partnerId);
+    }
+
+    private void validateRequest(OrderAcceptRequest request) {
         if (request.getPartnerId() == null || request.getPartnerId().isBlank()) {
             throw new AppException(
                     "PARTNER_ID_REQUIRED",
@@ -61,22 +77,6 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
                     "Accepted values: ACCEPT, REJECT"
             );
         }
-
-        String partnerId = request.getPartnerId();
-
-        validatePartner(partnerId);
-
-        PartnerDispatchEvent dispatchEvent =
-                validateDispatchReceived(request.getJobId(), partnerId);
-
-        Order order =
-                validateOrder(dispatchEvent.getOrderId());
-
-        if (request.getAction() == Action.REJECT) {
-            return handleReject(order, request, partnerId);
-        }
-
-        return handleAccept(order, request, partnerId);
     }
 
     private void validatePartner(String partnerId) {
@@ -97,6 +97,23 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
                     "PARTNER_INACTIVE",
                     "Partner account is inactive",
                     "Partner activeStatus = " + partner.getActiveStatus()
+            );
+        }
+    }
+
+    private void validateDispatchReceived(String jobId, String partnerId) {
+        Optional<PartnerDispatchEvent> event =
+                dispatchEventRepository.findByJobIdAndPartnerIdAndEventType(
+                        jobId,
+                        partnerId,
+                        PartnerDispatchEvent.EventType.NOTIFIED
+                );
+
+        if (event.isEmpty()) {
+            throw new AppException(
+                    "JOB_NOT_DISPATCHED_TO_PARTNER",
+                    "Job was not dispatched to this partner",
+                    "jobId=" + jobId + ", partnerId=" + partnerId
             );
         }
     }
@@ -133,44 +150,18 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
         return order;
     }
 
-    private PartnerDispatchEvent validateDispatchReceived(
-            String jobId,
-            String partnerId
-    ) {
-        Optional<PartnerDispatchEvent> event =
-                dispatchEventRepository.findByJobIdAndPartnerIdAndEventType(
-                        jobId,
-                        partnerId,
-                        PartnerDispatchEvent.EventType.NOTIFIED
-                );
-
-        if (event.isEmpty()) {
-            throw new AppException(
-                    "JOB_NOT_DISPATCHED_TO_PARTNER",
-                    "Job was not dispatched to this partner",
-                    "jobId=" + jobId + ", partnerId=" + partnerId
-            );
-        }
-
-        return event.get();
-    }
-
     private OrderAcceptResponse handleReject(
             Order order,
             OrderAcceptRequest request,
             String partnerId
     ) {
-        PartnerDispatchEvent rejectedEvent = new PartnerDispatchEvent(
-                UUID.randomUUID().toString(),
-                request.getJobId(),
-                order.getId(),
-                partnerId,
-                PartnerDispatchEvent.EventType.REJECTED,
-                null,
-                LocalDateTime.now()
-        );
 
-        dispatchEventRepository.save(rejectedEvent);
+        dispatchEventRepository.updateEventType(
+                request.getJobId(),
+                partnerId,
+                PartnerDispatchEvent.EventType.NOTIFIED,
+                PartnerDispatchEvent.EventType.REJECTED
+        );
 
         return new OrderAcceptResponse(
                 true,
@@ -186,17 +177,13 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
             OrderAcceptRequest request,
             String partnerId
     ) {
-        PartnerDispatchEvent acceptedEvent = new PartnerDispatchEvent(
-                UUID.randomUUID().toString(),
-                request.getJobId(),
-                order.getId(),
-                partnerId,
-                PartnerDispatchEvent.EventType.ACCEPTED,
-                null,
-                LocalDateTime.now()
-        );
 
-        dispatchEventRepository.save(acceptedEvent);
+        dispatchEventRepository.updateEventType(
+                request.getJobId(),
+                partnerId,
+                PartnerDispatchEvent.EventType.NOTIFIED,
+                PartnerDispatchEvent.EventType.ACCEPTED
+        );
 
         int updatedRows = orderRepository.assignPartnerAtomically(
                 order.getId(),
@@ -205,17 +192,12 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
         );
 
         if (updatedRows == 1) {
-            PartnerDispatchEvent assignedEvent = new PartnerDispatchEvent(
-                    UUID.randomUUID().toString(),
+            dispatchEventRepository.updateEventType(
                     request.getJobId(),
-                    order.getId(),
                     partnerId,
-                    PartnerDispatchEvent.EventType.ASSIGNED,
-                    null,
-                    LocalDateTime.now()
+                    PartnerDispatchEvent.EventType.ACCEPTED,
+                    PartnerDispatchEvent.EventType.ASSIGNED
             );
-
-            dispatchEventRepository.save(assignedEvent);
 
             return new OrderAcceptResponse(
                     true,
@@ -226,17 +208,12 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
             );
         }
 
-        PartnerDispatchEvent lostEvent = new PartnerDispatchEvent(
-                UUID.randomUUID().toString(),
+        dispatchEventRepository.updateEventType(
                 request.getJobId(),
-                order.getId(),
                 partnerId,
-                PartnerDispatchEvent.EventType.LOST,
-                null,
-                LocalDateTime.now()
+                PartnerDispatchEvent.EventType.ACCEPTED,
+                PartnerDispatchEvent.EventType.LOST
         );
-
-        dispatchEventRepository.save(lostEvent);
 
         return new OrderAcceptResponse(
                 false,

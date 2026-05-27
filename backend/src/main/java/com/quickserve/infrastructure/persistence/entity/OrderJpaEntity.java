@@ -71,6 +71,9 @@ public class OrderJpaEntity {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @Column(name = "auto_assign", nullable = false)
+    private Boolean autoAssign;
+
     @PrePersist
     protected void onCreate() {
         if (createdAt == null) {
@@ -254,4 +257,11 @@ public class OrderJpaEntity {
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
+    public Boolean getAutoAssign(){
+        return autoAssign;
+    }
+    public void setAutoAssign( Boolean autoAssign ) {
+        this.autoAssign = autoAssign;
+    }
+
 }

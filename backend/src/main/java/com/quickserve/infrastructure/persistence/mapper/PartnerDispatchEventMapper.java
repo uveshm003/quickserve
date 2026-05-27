@@ -13,7 +13,6 @@ public final class PartnerDispatchEventMapper {
 
         entity.setEventId(event.getEventId());
         entity.setJobId(event.getJobId());
-        entity.setOrderId(event.getOrderId());
         entity.setPartnerId(event.getPartnerId());
         entity.setEventType(event.getEventType().name());
         entity.setEventPayload(event.getEventPayload());
@@ -26,7 +25,6 @@ public final class PartnerDispatchEventMapper {
         return new PartnerDispatchEvent(
                 entity.getEventId(),
                 entity.getJobId(),
-                entity.getOrderId(),
                 entity.getPartnerId(),
                 PartnerDispatchEvent.EventType.valueOf(entity.getEventType()),
                 entity.getEventPayload(),

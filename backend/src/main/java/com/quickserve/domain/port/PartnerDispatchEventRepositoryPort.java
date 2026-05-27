@@ -19,4 +19,10 @@ public interface PartnerDispatchEventRepositoryPort {
             String partnerId,
             PartnerDispatchEvent.EventType eventType
     );
+    void updateEventType(
+            String jobId,
+            String partnerId,
+            PartnerDispatchEvent.EventType currentType,
+            PartnerDispatchEvent.EventType newType
+    );
 }

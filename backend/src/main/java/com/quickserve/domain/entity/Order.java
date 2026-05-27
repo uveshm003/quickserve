@@ -70,6 +70,7 @@ public class Order {
     private LocalDateTime assignedAt;
 
     private final LocalDateTime createdAt;
+    private final Boolean autoAssign;
 
     public Order(String id,
                  String customerId,
@@ -89,7 +90,8 @@ public class Order {
                  String paymentRef,
                  String partnerId,
                  LocalDateTime assignedAt,
-                 LocalDateTime createdAt) {
+                 LocalDateTime createdAt,
+                 Boolean autoAssign) {
 
         this.id            = id;
         this.customerId    = customerId;
@@ -110,6 +112,7 @@ public class Order {
         this.partnerId     = partnerId;
         this.assignedAt    =assignedAt;
         this.createdAt     = createdAt;
+        this.autoAssign  =autoAssign;
     }
 
     // ── Domain behaviour ──────────────────────────────────────────────────────
@@ -191,4 +194,5 @@ public class Order {
     public String  getPaymentRef()             { return paymentRef; }
     public LocalDateTime getAssignedAt()        { return assignedAt; }
     public LocalDateTime getCreatedAt()        { return createdAt; }
+    public Boolean getAutoAssign()             { return autoAssign;}
 }
