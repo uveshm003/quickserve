@@ -5,14 +5,18 @@ import com.quickserve.application.dto.OrderAcceptResponse;
 import com.quickserve.domain.entity.Action;
 import com.quickserve.domain.entity.AppException;
 import com.quickserve.domain.entity.Order;
+import com.quickserve.domain.entity.OrderAcceptedPartner;
 import com.quickserve.domain.entity.Partner;
 import com.quickserve.domain.entity.PartnerDispatchEvent;
+import com.quickserve.domain.port.FirebaseDispatchPort;
+import com.quickserve.domain.port.OrderAcceptedPartnerRepositoryPort;
 import com.quickserve.domain.port.OrderRepositoryPort;
 import com.quickserve.domain.port.PartnerDispatchEventRepositoryPort;
 import com.quickserve.domain.port.PartnerRepositoryPort;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Service
@@ -21,15 +25,21 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
     private final OrderRepositoryPort orderRepository;
     private final PartnerRepositoryPort partnerRepository;
     private final PartnerDispatchEventRepositoryPort dispatchEventRepository;
+    private final OrderAcceptedPartnerRepositoryPort acceptedPartnerRepository;
+    private final FirebaseDispatchPort firebaseDispatchPort;
 
     public OrderAcceptUseCaseImpl(
             OrderRepositoryPort orderRepository,
             PartnerRepositoryPort partnerRepository,
-            PartnerDispatchEventRepositoryPort dispatchEventRepository
+            PartnerDispatchEventRepositoryPort dispatchEventRepository,
+            OrderAcceptedPartnerRepositoryPort acceptedPartnerRepository,
+            FirebaseDispatchPort firebaseDispatchPort
     ) {
         this.orderRepository = orderRepository;
         this.partnerRepository = partnerRepository;
         this.dispatchEventRepository = dispatchEventRepository;
+        this.acceptedPartnerRepository = acceptedPartnerRepository;
+        this.firebaseDispatchPort = firebaseDispatchPort;
     }
 
     @Override
@@ -52,6 +62,8 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
 
         return handleAccept(order, request, partnerId);
     }
+
+    // ── Validation ────────────────────────────────────────────────────────────
 
     private void validateRequest(OrderAcceptRequest request) {
         if (request.getPartnerId() == null || request.getPartnerId().isBlank()) {
@@ -150,12 +162,13 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
         return order;
     }
 
+    // ── Reject ────────────────────────────────────────────────────────────────
+
     private OrderAcceptResponse handleReject(
             Order order,
             OrderAcceptRequest request,
             String partnerId
     ) {
-
         dispatchEventRepository.updateEventType(
                 request.getJobId(),
                 partnerId,
@@ -172,12 +185,30 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
         );
     }
 
+    // ── Accept — branches on autoAssign ──────────────────────────────────────
+
     private OrderAcceptResponse handleAccept(
             Order order,
             OrderAcceptRequest request,
             String partnerId
     ) {
+        boolean autoAssign = Boolean.TRUE.equals(order.getAutoAssign());
 
+        if (autoAssign) {
+            return handleAutoAssign(order, request, partnerId);
+        } else {
+            return handleCustomerSelection(order, request, partnerId);
+        }
+    }
+
+    /**
+     * auto_assign = true — existing first-come-first-serve flow, unchanged.
+     */
+    private OrderAcceptResponse handleAutoAssign(
+            Order order,
+            OrderAcceptRequest request,
+            String partnerId
+    ) {
         dispatchEventRepository.updateEventType(
                 request.getJobId(),
                 partnerId,
@@ -219,6 +250,50 @@ public class OrderAcceptUseCaseImpl implements OrderAcceptUseCase {
                 false,
                 "LOST",
                 "Job already assigned",
+                order.getId(),
+                partnerId
+        );
+    }
+
+    /**
+     * auto_assign = false — store the acceptance, notify Firebase,
+     * and wait for the customer to choose. No assignment happens here.
+     */
+    private OrderAcceptResponse handleCustomerSelection(
+            Order order,
+            OrderAcceptRequest request,
+            String partnerId
+    ) {
+        LocalDateTime acceptedAt = LocalDateTime.now();
+
+        // 1. Mark dispatch event as ACCEPTED
+        dispatchEventRepository.updateEventType(
+                request.getJobId(),
+                partnerId,
+                PartnerDispatchEvent.EventType.NOTIFIED,
+                PartnerDispatchEvent.EventType.ACCEPTED
+        );
+
+        // 2. Persist into order_accepted_partners so the customer can see who accepted
+        OrderAcceptedPartner acceptedPartner = new OrderAcceptedPartner(
+                order.getId(),
+                partnerId,
+                acceptedAt
+        );
+        acceptedPartnerRepository.save(acceptedPartner);
+
+        // 3. Push the accepted partner into Firebase for real-time customer view
+        firebaseDispatchPort.addAcceptedPartner(
+                order.getId(),
+                partnerId,
+                acceptedAt
+        );
+
+        // 4. No assignment — customer decides later
+        return new OrderAcceptResponse(
+                true,
+                "WAITING_FOR_CUSTOMER",
+                "Acceptance recorded. Waiting for customer to select a partner.",
                 order.getId(),
                 partnerId
         );

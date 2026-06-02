@@ -80,3 +80,7 @@ razorpay:
 
   webhook:
     secret: ***REMOVED***
+
+firebase:
+  database-url: https://quickserve-70717-default-rtdb.firebaseio.com/
+  credentials-path: firebase/service-account.json
