@@ -52,9 +52,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // OTP auth endpoints are fully public
                         .requestMatchers(
-                                "/auth/request-otp",
-                                "/auth/verify-otp",
-                                "/auth/refresh"
+                                "/api/v1/auth/request-otp",
+                                "/api/v1/auth/verify-otp",
+                                "/api/v1/auth/refresh"
 //                                "/api/v1/homepage",
 //                                "/api/v1/menu",
 //                                "api/v1/orders/place",
