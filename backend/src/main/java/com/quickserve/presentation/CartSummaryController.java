@@ -18,7 +18,7 @@ public class CartSummaryController {
         this.validateCartUseCase = validateCartUseCase;
     }
 
-    @PostMapping("/validate")
+    @PostMapping("/cart/validate")
     public ResponseEntity<CartSummary> validateCart(
             @RequestBody List<CartItemRequest> items,
             @RequestParam String city,
