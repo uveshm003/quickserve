@@ -10,7 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/payments")
+@RequestMapping("/api/v1")
 public class PaymentWebhookController {
 
     private final HandleRazorpayWebhookUseCase
@@ -42,7 +42,7 @@ public class PaymentWebhookController {
                 razorpayService;
     }
 
-    @PostMapping("/webhook")
+    @PostMapping("/payments/webhook")
     public ResponseEntity<PaymentWebhookResponse> webhook(
 
             @RequestBody

@@ -55,7 +55,11 @@ public class SecurityConfig {
                                 "/auth/request-otp",
                                 "/auth/verify-otp",
                                 "/auth/refresh",
-                                "/api/v1/homepage"
+                                "/api/v1/homepage",
+                                "/api/v1/menu",
+                                "api/v1/orders/place",
+                                "/cart/validate"
+
                         ).permitAll()
                         // Everything else requires a valid access token
                         .anyRequest().authenticated()

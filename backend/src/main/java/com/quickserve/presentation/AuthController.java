@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
  *   POST /auth/refresh
  */
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/api/v1")
 public class AuthController {
 
     private final RequestOtpUseCase  requestOtpUseCase;
@@ -37,7 +37,7 @@ public class AuthController {
      * Step 1 of auth: request an OTP for a mobile number.
      * Creates a new user record if the number is not yet registered.
      */
-    @PostMapping("/request-otp")
+    @PostMapping("/auth/request-otp")
     public ResponseEntity<RequestOtpResponse> requestOtp(
             @RequestBody RequestOtpRequest request) {
         return ResponseEntity.ok(requestOtpUseCase.execute(request));
@@ -47,7 +47,7 @@ public class AuthController {
      * Step 2 of auth: submit the OTP to receive JWT tokens.
      * Returns an access + refresh token pair on success.
      */
-    @PostMapping("/verify-otp")
+    @PostMapping("/auth/verify-otp")
     public ResponseEntity<VerifyOtpResponse> verifyOtp(
             @RequestBody VerifyOtpRequest request) {
         return ResponseEntity.ok(verifyOtpUseCase.execute(request));
@@ -57,7 +57,7 @@ public class AuthController {
      * Exchanges a valid refresh token for a fresh access + refresh token pair
      * (token rotation).
      */
-    @PostMapping("/refresh")
+    @PostMapping("/auth/refresh")
     public ResponseEntity<RefreshTokenResponse> refresh(
             @RequestBody RefreshTokenRequest request) {
         return ResponseEntity.ok(refreshTokenUseCase.execute(request));

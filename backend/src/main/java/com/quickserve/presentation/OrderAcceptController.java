@@ -7,7 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/partners/jobs")
+@RequestMapping("/api/v1")
 public class OrderAcceptController {
 
     private final OrderAcceptUseCase orderAcceptUseCase;
@@ -16,7 +16,7 @@ public class OrderAcceptController {
         this.orderAcceptUseCase = orderAcceptUseCase;
     }
 
-    @PostMapping("/respond")
+    @PostMapping("/partners/jobs/respond")
     public ResponseEntity<OrderAcceptResponse> respondToJob(
             @RequestBody OrderAcceptRequest request
     ) {

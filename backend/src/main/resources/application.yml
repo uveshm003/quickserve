@@ -51,7 +51,7 @@ spring:
 # ── Server ────────────────────────────────────────────────────────────────────
 # Velocity runs on 8080 — homepage runs on 8081
 server:
-  port: ${PORT:8080}
+  port: ${PORT:8081}
 management:
   endpoints:
     web:

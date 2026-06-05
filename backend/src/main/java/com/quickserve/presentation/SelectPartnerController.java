@@ -1,4 +1,4 @@
-package com.quickserve.presentation.controller;
+package com.quickserve.presentation;
 
 import com.quickserve.application.dto.SelectPartnerRequest;
 import com.quickserve.application.dto.SelectPartnerResponse;
@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/orders")
+@RequestMapping("/api/v1")
 public class SelectPartnerController {
 
     private final SelectPartnerUseCase selectPartnerUseCase;
@@ -42,7 +42,7 @@ public class SelectPartnerController {
      * // TODO: add @AuthenticationPrincipal / JWT customer identity
      * //       validation once authentication is in place.
      */
-    @PostMapping("/select-partner")
+    @PostMapping("/orders/select-partner")
     public ResponseEntity<SelectPartnerResponse> selectPartner(
             @RequestBody SelectPartnerRequest request
     ) {
