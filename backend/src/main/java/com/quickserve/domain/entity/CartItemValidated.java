@@ -3,6 +3,8 @@ package com.quickserve.domain.entity;
 public class CartItemValidated {
 
     private final String offeringId;
+    private final String offeringName;
+    private final String offeringExtraLabel;
     private final String extraId; // nullable
     private final int quantity;
     private final int unitPrice;
@@ -11,6 +13,8 @@ public class CartItemValidated {
     private final int finalPrice;
 
     public CartItemValidated(String offeringId,
+                             String offeringName,
+                             String offeringExtraLabel,
                              String extraId,
                              int quantity,
                              int unitPrice,
@@ -18,12 +22,15 @@ public class CartItemValidated {
                              int tax,
                              int finalPrice) {
         this.offeringId = offeringId;
+        this.offeringName = offeringName;
+        this.offeringExtraLabel = offeringExtraLabel;
         this.extraId = extraId;
         this.quantity = quantity;
         this.unitPrice = unitPrice;
         this.totalPrice = totalPrice;
         this.tax = tax;
         this.finalPrice = finalPrice;
+
     }
 
     public String getOfferingId() { return offeringId; }
@@ -33,4 +40,7 @@ public class CartItemValidated {
     public int getTotalPrice() { return totalPrice; }
     public int getTax() { return tax; }
     public int getFinalPrice() { return finalPrice; }
+    public String getOfferingName() { return offeringName; }
+    public String getOfferingExtraLabel() { return offeringExtraLabel; }
+
 }

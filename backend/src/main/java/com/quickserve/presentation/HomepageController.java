@@ -10,11 +10,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Thin controller. Does exactly three things:
- *   1. Extract city from request param
+ *   1. Extract request parameters
  *   2. Call use case
- *   3. Return ResponseEntity
- *
- * No business logic, no Redis, no filter logic — ever.
+ *   3. Return response
  */
 @RestController
 @RequestMapping("/api/v1")
@@ -27,11 +25,19 @@ public class HomepageController {
     }
 
     @GetMapping("/homepage")
-    public ResponseEntity<HomepageResponse> getHomepage(
+    public ResponseEntity<ApiResponse<HomepageResponse>> getHomepage(
             @RequestParam(name = "city", defaultValue = "Bangalore") String city,
             @RequestParam(name = "pincode") String pincode) {
 
-        HomepageResponse response = getHomepageUseCase.execute(city, pincode);
-        return ResponseEntity.ok(response);
+        HomepageResponse response =
+                getHomepageUseCase.execute(city, pincode);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Homepage fetched successfully",
+                        response
+                )
+        );
     }
 }

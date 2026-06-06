@@ -77,6 +77,7 @@ public class EndUser {
         this.otpVerified = true;
         this.lastLoginAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
+        this.otp = null;
     }
 
     // ── Getters ───────────────────────────────────────────────────────────────

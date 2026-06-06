@@ -161,6 +161,8 @@ public class ValidateCartUseCaseImpl implements ValidateCartUseCase {
 
             validatedItems.add(new CartItemValidated(
                     o.getId(),
+                    item.getOfferingName(),
+                    item.getOfferingExtraLabel(),
                     item.getExtraId(),
                     quantity,
                     unitPrice,

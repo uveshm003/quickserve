@@ -25,8 +25,18 @@ public class MenuController {
     }
 
     @GetMapping("/menu")
-    public ResponseEntity<MenuResponse> getMenu(
+    public ResponseEntity<ApiResponse<MenuResponse>> getMenu(
             @RequestParam("subcategoryId") String subcategoryId) {
-        return ResponseEntity.ok(getMenuUseCase.execute(subcategoryId));
+
+        MenuResponse response =
+                getMenuUseCase.execute(subcategoryId);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Menu fetched successfully",
+                        response
+                )
+        );
     }
 }

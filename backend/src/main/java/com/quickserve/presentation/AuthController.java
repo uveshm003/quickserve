@@ -1,6 +1,11 @@
 package com.quickserve.presentation;
 
-import com.quickserve.application.dto.*;
+import com.quickserve.application.dto.RefreshTokenRequest;
+import com.quickserve.application.dto.RefreshTokenResponse;
+import com.quickserve.application.dto.RequestOtpRequest;
+import com.quickserve.application.dto.RequestOtpResponse;
+import com.quickserve.application.dto.VerifyOtpRequest;
+import com.quickserve.application.dto.VerifyOtpResponse;
 import com.quickserve.application.usecase.RefreshTokenUseCase;
 import com.quickserve.application.usecase.RequestOtpUseCase;
 import com.quickserve.application.usecase.VerifyOtpUseCase;
@@ -13,23 +18,25 @@ import org.springframework.web.bind.annotation.*;
  * Delegates entirely to use-cases — no business logic here.
  *
  * Public endpoints (no Bearer token required):
- *   POST /auth/request-otp
- *   POST /auth/verify-otp
- *   POST /auth/refresh
+ * POST /auth/request-otp
+ * POST /auth/verify-otp
+ * POST /auth/refresh
  */
 @RestController
 @RequestMapping("/api/v1")
 public class AuthController {
 
-    private final RequestOtpUseCase  requestOtpUseCase;
-    private final VerifyOtpUseCase   verifyOtpUseCase;
+    private final RequestOtpUseCase requestOtpUseCase;
+    private final VerifyOtpUseCase verifyOtpUseCase;
     private final RefreshTokenUseCase refreshTokenUseCase;
 
-    public AuthController(RequestOtpUseCase requestOtpUseCase,
-                          VerifyOtpUseCase verifyOtpUseCase,
-                          RefreshTokenUseCase refreshTokenUseCase) {
-        this.requestOtpUseCase   = requestOtpUseCase;
-        this.verifyOtpUseCase    = verifyOtpUseCase;
+    public AuthController(
+            RequestOtpUseCase requestOtpUseCase,
+            VerifyOtpUseCase verifyOtpUseCase,
+            RefreshTokenUseCase refreshTokenUseCase
+    ) {
+        this.requestOtpUseCase = requestOtpUseCase;
+        this.verifyOtpUseCase = verifyOtpUseCase;
         this.refreshTokenUseCase = refreshTokenUseCase;
     }
 
@@ -38,9 +45,18 @@ public class AuthController {
      * Creates a new user record if the number is not yet registered.
      */
     @PostMapping("/auth/request-otp")
-    public ResponseEntity<RequestOtpResponse> requestOtp(
+    public ResponseEntity<ApiResponse<RequestOtpResponse>> requestOtp(
             @RequestBody RequestOtpRequest request) {
-        return ResponseEntity.ok(requestOtpUseCase.execute(request));
+
+        RequestOtpResponse response = requestOtpUseCase.execute(request);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "OTP sent successfully",
+                        response
+                )
+        );
     }
 
     /**
@@ -48,9 +64,18 @@ public class AuthController {
      * Returns an access + refresh token pair on success.
      */
     @PostMapping("/auth/verify-otp")
-    public ResponseEntity<VerifyOtpResponse> verifyOtp(
+    public ResponseEntity<ApiResponse<VerifyOtpResponse>> verifyOtp(
             @RequestBody VerifyOtpRequest request) {
-        return ResponseEntity.ok(verifyOtpUseCase.execute(request));
+
+        VerifyOtpResponse response = verifyOtpUseCase.execute(request);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "OTP verified successfully",
+                        response
+                )
+        );
     }
 
     /**
@@ -58,8 +83,17 @@ public class AuthController {
      * (token rotation).
      */
     @PostMapping("/auth/refresh")
-    public ResponseEntity<RefreshTokenResponse> refresh(
+    public ResponseEntity<ApiResponse<RefreshTokenResponse>> refresh(
             @RequestBody RefreshTokenRequest request) {
-        return ResponseEntity.ok(refreshTokenUseCase.execute(request));
+
+        RefreshTokenResponse response = refreshTokenUseCase.execute(request);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Token refreshed successfully",
+                        response
+                )
+        );
     }
 }

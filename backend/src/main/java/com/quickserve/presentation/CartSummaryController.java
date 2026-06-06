@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/")
+@RequestMapping("/api/v1")
 public class CartSummaryController {
 
     private final ValidateCartUseCase validateCartUseCase;
@@ -19,13 +19,20 @@ public class CartSummaryController {
     }
 
     @PostMapping("/cart/validate")
-    public ResponseEntity<CartSummary> validateCart(
+    public ResponseEntity<ApiResponse<CartSummary>> validateCart(
             @RequestBody List<CartItemRequest> items,
             @RequestParam String city,
             @RequestParam String pincode) {
 
+        CartSummary cartSummary =
+                validateCartUseCase.execute(items, city, pincode);
+
         return ResponseEntity.ok(
-                validateCartUseCase.execute(items, city, pincode)
+                new ApiResponse<>(
+                        true,
+                        "Cart validated successfully",
+                        cartSummary
+                )
         );
     }
 }

@@ -11,14 +11,12 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Returns a clean JSON 401 response when an unauthenticated request reaches a
- * protected endpoint.
- *
- * Without this, Spring Security's default behaviour is to redirect to a login
- * page, which is wrong for a stateless REST API.
+ * Returns a JSON 401 response when an unauthenticated request
+ * attempts to access a protected endpoint.
  */
 @Component
 public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint {
@@ -31,21 +29,19 @@ public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint 
 
     @Override
     public void commence(
-            HttpServletRequest      request,
-            HttpServletResponse     response,
+            HttpServletRequest request,
+            HttpServletResponse response,
             AuthenticationException authException
     ) throws IOException {
 
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 
-        Map<String, Object> body = Map.of(
-                "status",    HttpStatus.UNAUTHORIZED.value(),
-                "error",     "Unauthorized",
-                "message",   "Authentication required. Please provide a valid Bearer token.",
-                "path",      request.getRequestURI(),
-                "timestamp", Instant.now().toString()
-        );
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("status", HttpStatus.UNAUTHORIZED.value());
+        body.put("error", HttpStatus.UNAUTHORIZED.getReasonPhrase());
+        body.put("message", "Authentication required. Please provide a valid Bearer token.");
+        body.put("errorCode", "UNAUTHORIZED");
 
         objectMapper.writeValue(response.getOutputStream(), body);
     }

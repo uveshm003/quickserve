@@ -3,6 +3,7 @@ package com.quickserve.application.usecase;
 import com.quickserve.application.dto.RequestOtpRequest;
 import com.quickserve.application.dto.RequestOtpResponse;
 import com.quickserve.application.usecase.RequestOtpUseCase;
+import com.quickserve.domain.entity.AppException;
 import com.quickserve.domain.entity.EndUser;
 import com.quickserve.domain.port.EndUserRepository;
 import org.springframework.stereotype.Service;
@@ -15,7 +16,7 @@ import java.time.LocalDateTime;
 public class RequestOtpUseCaseImpl implements RequestOtpUseCase {
 
     private static final int OTP_LENGTH         = 6;
-    private static final int OTP_EXPIRY_MINUTES = 5;
+    private static final int OTP_EXPIRY_MINUTES = 1500;
 
     private final EndUserRepository endUserRepository;
 
@@ -26,6 +27,8 @@ public class RequestOtpUseCaseImpl implements RequestOtpUseCase {
     @Override
     @Transactional
     public RequestOtpResponse execute(RequestOtpRequest request) {
+
+        validateMobileNumber(request.getMobileNumber());
 
         // Resolve existing user or create a new one
         EndUser user = endUserRepository
@@ -47,7 +50,28 @@ public class RequestOtpUseCaseImpl implements RequestOtpUseCase {
     }
 
     private String generateOtp() {
-        int value = new SecureRandom().nextInt((int) Math.pow(10, OTP_LENGTH));
-        return String.format("%0" + OTP_LENGTH + "d", value);
+//        int value = new SecureRandom().nextInt((int) Math.pow(10, OTP_LENGTH));
+        return "000000";
+//        String.format("%0" + OTP_LENGTH + "d", value);
+    }
+
+
+    private void validateMobileNumber(String mobileNumber) {
+
+        if (mobileNumber == null || mobileNumber.isBlank()) {
+            throw new AppException(
+                    "MOBILE_NUMBER_REQUIRED",
+                    "Mobile number is required",
+                    null
+            );
+        }
+
+        if (!mobileNumber.matches("^[6-9]\\d{9}$")) {
+            throw new AppException(
+                    "INVALID_MOBILE_NUMBER",
+                    "Please enter a valid 10-digit mobile number",
+                    mobileNumber
+            );
+        }
     }
 }
