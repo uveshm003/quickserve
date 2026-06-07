@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
-import 'screens/placeholder_menu.dart';
+import 'screens/menu_screen.dart';
 import 'services/auth_service.dart';
 
 void main() {
@@ -29,7 +29,7 @@ class MyApp extends StatelessWidget {
       routes: {
         '/login': (ctx) => const LoginScreen(),
         '/home':  (ctx) => const HomeScreen(),
-        '/menu':  (ctx) => const PlaceholderMenuPage(),
+        '/menu':  (ctx) => const MenuScreen(),
       },
     );
   }
