@@ -2,73 +2,108 @@ package com.quickserve.infrastructure.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
 
 /**
  * Spring Security 6 configuration.
  *
- * <ul>
- *   <li>Stateless — no HTTP sessions.</li>
- *   <li>CSRF disabled (stateless REST API).</li>
- *   <li>{@code /auth/**} endpoints are public.</li>
- *   <li>All other endpoints require an authenticated principal.</li>
- *   <li>{@link JwtAuthenticationFilter} runs before Spring's default
- *       username/password filter so the JWT principal is in context in time.</li>
- * </ul>
+ * - Stateless JWT authentication
+ * - CSRF disabled
+ * - CORS enabled for Flutter Web
+ * - OTP endpoints are public
+ * - Everything else requires authentication
  */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
-    private final JwtAuthenticationFilter        jwtAuthenticationFilter;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomAuthenticationEntryPoint authenticationEntryPoint;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
-                          CustomAuthenticationEntryPoint authenticationEntryPoint) {
+    public SecurityConfig(
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            CustomAuthenticationEntryPoint authenticationEntryPoint
+    ) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.authenticationEntryPoint = authenticationEntryPoint;
     }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+
         http
-                // ── Disable CSRF — not needed for stateless JWT APIs ──────────────
                 .csrf(AbstractHttpConfigurer::disable)
 
-                // ── Stateless session — never create or use HTTP sessions ─────────
+                .cors(Customizer.withDefaults())
+
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-                // ── Custom 401 handler for unauthenticated requests ───────────────
                 .exceptionHandling(ex ->
                         ex.authenticationEntryPoint(authenticationEntryPoint))
 
-                // ── Route authorisation ───────────────────────────────────────────
                 .authorizeHttpRequests(auth -> auth
-                        // OTP auth endpoints are fully public
+
+                        // Allow CORS pre-flight requests
+                        .requestMatchers(HttpMethod.OPTIONS, "/**")
+                        .permitAll()
+
+                        // Public auth endpoints
                         .requestMatchers(
                                 "/api/v1/auth/request-otp",
                                 "/api/v1/auth/verify-otp",
                                 "/api/v1/auth/refresh"
-//                                "/api/v1/homepage",
-//                                "/api/v1/menu",
-//                                "api/v1/orders/place",
-//                                "/cart/validate"
-
                         ).permitAll()
-                        // Everything else requires a valid access token
+
+                        // Protected endpoints
                         .anyRequest().authenticated()
                 )
 
-                // ── JWT filter — runs before username/password filter ─────────────
-                .addFilterBefore(jwtAuthenticationFilter,
-                        UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(
+                        jwtAuthenticationFilter,
+                        UsernamePasswordAuthenticationFilter.class
+                );
 
         return http.build();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+
+        CorsConfiguration configuration = new CorsConfiguration();
+
+        configuration.setAllowedOriginPatterns(List.of("*"));
+
+        configuration.setAllowedMethods(List.of(
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE",
+                "OPTIONS"
+        ));
+
+        configuration.setAllowedHeaders(List.of("*"));
+
+        configuration.setExposedHeaders(List.of("*"));
+
+        UrlBasedCorsConfigurationSource source =
+                new UrlBasedCorsConfigurationSource();
+
+        source.registerCorsConfiguration("/**", configuration);
+
+        return source;
     }
 }
