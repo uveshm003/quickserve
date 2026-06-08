@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'screens/cart_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/menu_screen.dart';
@@ -17,33 +19,35 @@ class MyApp extends StatelessWidget {
       title: 'QuickServe',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.blue,
+        ),
         useMaterial3: true,
         fontFamily: 'Roboto',
       ),
 
-      // ── Start on splash which decides where to go ──────────────────────
       home: const _SplashDecider(),
 
-      // ── Named routes ──────────────────────────────────────────────────
       routes: {
         '/login': (ctx) => const LoginScreen(),
-        '/home':  (ctx) => const HomeScreen(),
-        '/menu':  (ctx) => const MenuScreen(),
+        '/home': (ctx) => const HomeScreen(),
+        '/menu': (ctx) => const MenuScreen(),
+        '/cart': (ctx) => const CartScreen(),
       },
     );
   }
 }
 
-// ── Checks if token exists, routes to home or login ──────────────────────────
 class _SplashDecider extends StatefulWidget {
   const _SplashDecider();
 
   @override
-  State<_SplashDecider> createState() => _SplashDeciderState();
+  State<_SplashDecider> createState() =>
+      _SplashDeciderState();
 }
 
-class _SplashDeciderState extends State<_SplashDecider> {
+class _SplashDeciderState
+    extends State<_SplashDecider> {
   @override
   void initState() {
     super.initState();
@@ -51,15 +55,23 @@ class _SplashDeciderState extends State<_SplashDecider> {
   }
 
   Future<void> _decide() async {
-    final loggedIn = await AuthService.isLoggedIn();
+    final loggedIn =
+    await AuthService.isLoggedIn();
+
     if (!mounted) return;
-    Navigator.pushReplacementNamed(context, loggedIn ? '/home' : '/login');
+
+    Navigator.pushReplacementNamed(
+      context,
+      loggedIn ? '/home' : '/login',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      body: Center(child: CircularProgressIndicator()),
+      body: Center(
+        child: CircularProgressIndicator(),
+      ),
     );
   }
 }

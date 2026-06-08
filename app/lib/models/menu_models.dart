@@ -44,36 +44,42 @@ class MenuOffering {
     return MenuOffering(
       id: json['id'],
       name: json['name'],
-      description: json['description'],
-      imageUrl: json['imageUrl'],
+      description: json['description'] ?? '',
+      imageUrl: json['imageUrl'] ?? '',
       rating: (json['rating'] as num).toDouble(),
-      bookingCount: json['bookingCount'],
-      bookingLabel: json['bookingLabel'],
-      extras: (json['extras'] as List)
+      bookingCount: json['bookingCount'] ?? 0,
+      bookingLabel: json['bookingLabel'] ?? '',
+      extras: (json['extras'] as List? ?? [])
           .map((e) => ExtraOption.fromJson(e))
           .toList(),
-      offeringContent:
-      OfferingContent.fromJson(json['offeringContent']),
+      offeringContent: OfferingContent.fromJson(
+        json['offeringContent'] ?? {
+          'sections': [],
+        },
+      ),
     );
   }
 }
 
 class ExtraOption {
   final String label;
+  final String priceId;
   final int price;
   final int duration;
 
   ExtraOption({
     required this.label,
+    required this.priceId,
     required this.price,
     required this.duration,
   });
 
   factory ExtraOption.fromJson(Map<String, dynamic> json) {
     return ExtraOption(
-      label: json['label'],
-      price: json['price'],
-      duration: json['duration'],
+      label: json['label'] ?? '',
+      priceId: json['priceId'] ?? '',
+      price: json['price'] ?? 0,
+      duration: json['duration'] ?? 0,
     );
   }
 }
@@ -87,7 +93,7 @@ class OfferingContent {
 
   factory OfferingContent.fromJson(Map<String, dynamic> json) {
     return OfferingContent(
-      sections: (json['sections'] as List)
+      sections: (json['sections'] as List? ?? [])
           .map((e) => ContentSection.fromJson(e))
           .toList(),
     );
@@ -109,7 +115,7 @@ class ContentSection {
 
   factory ContentSection.fromJson(Map<String, dynamic> json) {
     return ContentSection(
-      type: json['type'],
+      type: json['type'] ?? '',
       title: json['title'] ?? '',
       items: json['items'],
       disclaimer: json['disclaimer'],

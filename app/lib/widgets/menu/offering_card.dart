@@ -4,17 +4,20 @@ import '../../models/menu_models.dart';
 
 class OfferingCard extends StatelessWidget {
   final MenuOffering offering;
+  final VoidCallback onAdd;
   final VoidCallback onViewDetails;
 
   const OfferingCard({
     super.key,
     required this.offering,
+    required this.onAdd,
     required this.onViewDetails,
   });
 
   @override
   Widget build(BuildContext context) {
-    final startingPrice = offering.extras.isNotEmpty
+    final startingPrice =
+    offering.extras.isNotEmpty
         ? offering.extras.first.price
         : 0;
 
@@ -43,7 +46,8 @@ class OfferingCard extends StatelessWidget {
 
             Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment:
+                CrossAxisAlignment.start,
                 children: [
                   Text(
                     offering.name,
@@ -74,16 +78,16 @@ class OfferingCard extends StatelessWidget {
                         color: Colors.amber,
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        '${offering.rating}',
-                      ),
+                      Text('${offering.rating}'),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           offering.bookingLabel,
-                          overflow: TextOverflow.ellipsis,
+                          overflow:
+                          TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: Colors.grey.shade600,
+                            color:
+                            Colors.grey.shade600,
                           ),
                         ),
                       ),
@@ -100,16 +104,30 @@ class OfferingCard extends StatelessWidget {
                     ),
                   ),
 
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
 
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      onPressed: onViewDetails,
-                      child: const Text(
-                        'View Details',
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: onAdd,
+                          child: const Text(
+                            'Add',
+                          ),
+                        ),
                       ),
-                    ),
+
+                      const SizedBox(width: 8),
+
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: onViewDetails,
+                          child: const Text(
+                            'View Details',
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
