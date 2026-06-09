@@ -258,7 +258,7 @@ public class PlaceOrderUseCaseImpl
 
         // ── COD FLOW ────────────────────────────────────────────────────────
 
-        publishDispatchMessage(order);
+//        publishDispatchMessage(order);
 
         log.info(
                 "Dispatch message published — orderId={}",
