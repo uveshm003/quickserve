@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/cart_models.dart';
 import '../services/cart_api_service.dart';
 import '../services/cart_state_service.dart';
+import 'checkout_screen.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -120,10 +121,11 @@ class _CartScreenState extends State<CartScreen> {
         padding: const EdgeInsets.all(16),
         child: ElevatedButton(
           onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Address & slot selection coming next',
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => CheckoutScreen(
+                  summary: summary,
                 ),
               ),
             );

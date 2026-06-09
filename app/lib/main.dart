@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'firebase_options.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import 'screens/cart_screen.dart';
 import 'screens/home_screen.dart';
@@ -6,7 +8,14 @@ import 'screens/login_screen.dart';
 import 'screens/menu_screen.dart';
 import 'services/auth_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+  print('✅ Firebase initialized successfully!');
   runApp(const MyApp());
 }
 
@@ -25,9 +34,7 @@ class MyApp extends StatelessWidget {
         useMaterial3: true,
         fontFamily: 'Roboto',
       ),
-
       home: const _SplashDecider(),
-
       routes: {
         '/login': (ctx) => const LoginScreen(),
         '/home': (ctx) => const HomeScreen(),
@@ -48,6 +55,7 @@ class _SplashDecider extends StatefulWidget {
 
 class _SplashDeciderState
     extends State<_SplashDecider> {
+
   @override
   void initState() {
     super.initState();
@@ -55,10 +63,13 @@ class _SplashDeciderState
   }
 
   Future<void> _decide() async {
+
     final loggedIn =
     await AuthService.isLoggedIn();
 
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
 
     Navigator.pushReplacementNamed(
       context,
@@ -68,6 +79,7 @@ class _SplashDeciderState
 
   @override
   Widget build(BuildContext context) {
+
     return const Scaffold(
       body: Center(
         child: CircularProgressIndicator(),
