@@ -201,12 +201,12 @@ public class HandleRazorpayWebhookUseCaseImpl
 
         message.put(
                 "subcategoryId",
-                order.getSubcategoryId()
+                ""
         );
 
         message.put(
                 "offeringId",
-                order.getOfferingId()
+                ""
         );
 
         message.put(

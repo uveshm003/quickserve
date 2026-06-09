@@ -12,55 +12,77 @@ public class OrderMapper {
     private OrderMapper() {}
 
     public static OrderJpaEntity toJpa(Order o) {
+
         OrderJpaEntity e = new OrderJpaEntity();
 
         e.setId(o.getId());
         e.setCustomerId(o.getCustomerId());
         e.setPincode(o.getPincode());
         e.setCity(o.getCity());
-        e.setSubcategoryId(o.getSubcategoryId());
-        e.setOfferingId(o.getOfferingId());
-        e.setExtraId(o.getExtraId());
-        e.setQuantity(o.getQuantity());
-        e.setUnitPrice(o.getUnitPrice());
-        e.setTotalPrice(o.getTotalPrice());
-        e.setTax(o.getTax());
+
+        e.setOrderItems(o.getOrderItems());
+
         e.setFinalAmount(o.getFinalAmount());
+
         e.setScheduledTime(o.getScheduledTime());
+
         e.setPartnerId(o.getPartnerId());
         e.setAssignedAt(o.getAssignedAt());
+
         e.setStatus(o.getStatus().name());
         e.setPaymentStatus(o.getPaymentStatus().name());
+
         e.setPaymentRef(o.getPaymentRef());
+
         e.setCreatedAt(o.getCreatedAt());
+
         e.setAutoAssign(o.getAutoAssign());
-        e.setEventStatusHistory(o.getEventStatusHistory());
+
+        e.setEventStatusHistory(
+                o.getEventStatusHistory()
+        );
 
         return e;
     }
 
-    public static Order toDomain(OrderJpaEntity e) {
+    public static Order toDomain(
+            OrderJpaEntity e
+    ) {
+
         return new Order(
+
                 e.getId(),
+
                 e.getCustomerId(),
+
                 e.getPincode(),
+
                 e.getCity(),
-                e.getSubcategoryId(),
-                e.getOfferingId(),
-                e.getExtraId(),
-                e.getQuantity(),
-                e.getUnitPrice(),
-                e.getTotalPrice(),
-                e.getTax(),
+
+                e.getOrderItems(),
+
                 e.getFinalAmount(),
+
                 e.getScheduledTime(),
-                Order.Status.valueOf(e.getStatus()),
-                Order.PaymentStatus.valueOf(e.getPaymentStatus()),
+
+                Order.Status.valueOf(
+                        e.getStatus()
+                ),
+
+                Order.PaymentStatus.valueOf(
+                        e.getPaymentStatus()
+                ),
+
                 e.getPaymentRef(),
+
                 e.getPartnerId(),
+
                 e.getAssignedAt(),
+
                 e.getCreatedAt(),
+
                 e.getAutoAssign(),
+
                 e.getEventStatusHistory()
         );
     }

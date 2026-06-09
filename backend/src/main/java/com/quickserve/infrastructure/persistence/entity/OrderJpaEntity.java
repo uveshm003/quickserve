@@ -17,29 +17,15 @@ public class OrderJpaEntity {
     @Column(name = "pincode", nullable = false, length = 6)
     private String pincode;
 
-    @Column(name = "city", nullable =false, length = 50)
+    @Column(name = "city", nullable = false, length = 50)
     private String city;
 
-    @Column(name = "subcategory_id", nullable = false, length = 36)
-    private String subcategoryId;
 
-    @Column(name = "offering_id", nullable = false, length = 36)
-    private String offeringId;
-
-    @Column(name = "extra_id", length = 36)
-    private String extraId;
-
-    @Column(name = "quantity", nullable = false)
-    private int quantity;
-
-    @Column(name = "unit_price", nullable = false)
-    private int unitPrice;
-
-    @Column(name = "total_price", nullable = false)
-    private int totalPrice;
-
-    @Column(name = "tax", nullable = false)
-    private int tax;
+    @Column(
+            name = "order_items",
+            columnDefinition = "json"
+    )
+    private String orderItems;
 
     @Column(name = "final_amount", nullable = false)
     private int finalAmount;
@@ -51,7 +37,7 @@ public class OrderJpaEntity {
     private String partnerId;
 
     @Column(name = "assigned_at")
-    private LocalDateTime assignedAt;   // NEW
+    private LocalDateTime assignedAt;
 
     @Column(name = "status", nullable = false, length = 30)
     private String status;
@@ -74,11 +60,15 @@ public class OrderJpaEntity {
     @Column(name = "auto_assign", nullable = false)
     private Boolean autoAssign;
 
-    @Column(columnDefinition = "json")
+    @Column(
+            name = "event_status_history",
+            columnDefinition = "json"
+    )
     private String eventStatusHistory;
 
     @PrePersist
     protected void onCreate() {
+
         if (createdAt == null) {
             createdAt = LocalDateTime.now();
         }
@@ -92,6 +82,8 @@ public class OrderJpaEntity {
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
+
+    // ── Getters / Setters ─────────────────────────────
 
     public String getId() {
         return id;
@@ -125,60 +117,14 @@ public class OrderJpaEntity {
         this.city = city;
     }
 
-    public String getSubcategoryId() {
-        return subcategoryId;
+
+
+    public String getOrderItems() {
+        return orderItems;
     }
 
-    public void setSubcategoryId(String subcategoryId) {
-        this.subcategoryId = subcategoryId;
-    }
-
-    public String getOfferingId() {
-        return offeringId;
-    }
-
-    public void setOfferingId(String offeringId) {
-        this.offeringId = offeringId;
-    }
-
-    public String getExtraId() {
-        return extraId;
-    }
-
-    public void setExtraId(String extraId) {
-        this.extraId = extraId;
-    }
-
-    public int getQuantity() {
-        return quantity;
-    }
-
-    public void setQuantity(int quantity) {
-        this.quantity = quantity;
-    }
-
-    public int getUnitPrice() {
-        return unitPrice;
-    }
-
-    public void setUnitPrice(int unitPrice) {
-        this.unitPrice = unitPrice;
-    }
-
-    public int getTotalPrice() {
-        return totalPrice;
-    }
-
-    public void setTotalPrice(int totalPrice) {
-        this.totalPrice = totalPrice;
-    }
-
-    public int getTax() {
-        return tax;
-    }
-
-    public void setTax(int tax) {
-        this.tax = tax;
+    public void setOrderItems(String orderItems) {
+        this.orderItems = orderItems;
     }
 
     public int getFinalAmount() {
@@ -241,7 +187,9 @@ public class OrderJpaEntity {
         return cancellationReason;
     }
 
-    public void setCancellationReason(String cancellationReason) {
+    public void setCancellationReason(
+            String cancellationReason
+    ) {
         this.cancellationReason = cancellationReason;
     }
 
@@ -249,7 +197,9 @@ public class OrderJpaEntity {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
+    public void setCreatedAt(
+            LocalDateTime createdAt
+    ) {
         this.createdAt = createdAt;
     }
 
@@ -257,21 +207,29 @@ public class OrderJpaEntity {
         return updatedAt;
     }
 
-    public void setUpdatedAt(LocalDateTime updatedAt) {
+    public void setUpdatedAt(
+            LocalDateTime updatedAt
+    ) {
         this.updatedAt = updatedAt;
     }
-    public Boolean getAutoAssign(){
+
+    public Boolean getAutoAssign() {
         return autoAssign;
     }
-    public void setAutoAssign( Boolean autoAssign ) {
+
+    public void setAutoAssign(
+            Boolean autoAssign
+    ) {
         this.autoAssign = autoAssign;
     }
+
     public String getEventStatusHistory() {
         return eventStatusHistory;
     }
 
-    public void setEventStatusHistory(String eventStatusHistory) {
+    public void setEventStatusHistory(
+            String eventStatusHistory
+    ) {
         this.eventStatusHistory = eventStatusHistory;
     }
-
 }

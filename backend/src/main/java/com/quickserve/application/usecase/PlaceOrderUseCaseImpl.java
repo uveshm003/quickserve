@@ -119,31 +119,34 @@ public class PlaceOrderUseCaseImpl
 
         // ── Create Order ─────────────────────────────────────────────────────
 
+        String orderItemsJson;
+
+        try {
+
+            orderItemsJson =
+                    objectMapper.writeValueAsString(
+                            req.getItems()
+                    );
+
+        } catch (Exception ex) {
+
+            throw new RuntimeException(
+                    "Unable to serialize order items",
+                    ex
+            );
+        }
+
         Order order = new Order(
 
                 orderId,
 
-                req.getCustomerId(),
+                "CUS-TEST",
 
                 req.getPincode(),
 
                 req.getCity(),
 
-                req.getSubcategoryId(),
-
-                req.getOfferingId(),
-
-                req.getExtraId(),
-
-                req.getQuantity() <= 0
-                        ? 1
-                        : req.getQuantity(),
-
-                req.getUnitPrice(),
-
-                req.getTotalPrice(),
-
-                req.getTax(),
+                orderItemsJson,
 
                 req.getFinalAmount(),
 
@@ -160,14 +163,15 @@ public class PlaceOrderUseCaseImpl
                 null,
 
                 null,
-                null,// assignedAt
+
+                null,
 
                 now,
+
                 req.getAutoAssign(),
+
                 null
-
         );
-
         order = orderRepository.save(order);
 
         log.info(
@@ -326,12 +330,12 @@ public class PlaceOrderUseCaseImpl
 
         message.put(
                 "subcategoryId",
-                order.getSubcategoryId()
+                ""
         );
 
         message.put(
                 "offeringId",
-                order.getOfferingId()
+                ""
         );
 
         message.put(
