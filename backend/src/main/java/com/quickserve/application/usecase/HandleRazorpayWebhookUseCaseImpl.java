@@ -6,6 +6,7 @@ import com.quickserve.application.dto.PaymentWebhookResponse;
 import com.quickserve.domain.entity.AppException;
 import com.quickserve.domain.entity.Order;
 import com.quickserve.domain.entity.Payment;
+import com.quickserve.domain.port.FirebaseDispatchPort;
 import com.quickserve.domain.port.OrderRepositoryPort;
 import com.quickserve.domain.port.PaymentRepositoryPort;
 import com.quickserve.infrastructure.payment.RazorpayService;
@@ -43,6 +44,8 @@ public class HandleRazorpayWebhookUseCaseImpl
     private final ObjectMapper
             objectMapper;
 
+    private final FirebaseDispatchPort firebaseDispatchPort;
+
     @Value("${quickserve.sqs.dispatch-queue-url}")
     private String dispatchQueueUrl;
 
@@ -51,7 +54,9 @@ public class HandleRazorpayWebhookUseCaseImpl
             OrderRepositoryPort orderRepository,
             RazorpayService razorpayService,
             SqsClient sqsClient,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            FirebaseDispatchPort firebaseDispatchPort
+
     ) {
 
         this.paymentRepository =
@@ -68,10 +73,11 @@ public class HandleRazorpayWebhookUseCaseImpl
 
         this.objectMapper =
                 objectMapper;
+        this.firebaseDispatchPort = firebaseDispatchPort;
     }
 
     @Override
-    public PaymentWebhookResponse  execute(
+    public PaymentWebhookResponse execute(
             RazorpayWebhookRequest request
     ) {
 
@@ -88,6 +94,25 @@ public class HandleRazorpayWebhookUseCaseImpl
                                 )
                         );
 
+        // ── Idempotency Check ─────────────────────────────────────────────
+
+        if ("PAID".equals(payment.getPaymentStatus())) {
+
+            log.info(
+                    "Webhook already processed for razorpayOrderId={}",
+                    request.getRazorpayOrderId()
+            );
+
+            return new PaymentWebhookResponse(
+                    true,
+                    "Webhook already processed",
+                    payment.getOrderId(),
+                    payment.getRazorpayPaymentId()
+            );
+        }
+
+        // ── Update Payment ────────────────────────────────────────────────
+
         payment.setPaymentStatus("PAID");
 
         payment.setWebhookReceived(true);
@@ -102,6 +127,8 @@ public class HandleRazorpayWebhookUseCaseImpl
 
         paymentRepository.save(payment);
 
+        // ── Fetch Order ───────────────────────────────────────────────────
+
         Order order =
                 orderRepository
                         .findById(
@@ -115,6 +142,8 @@ public class HandleRazorpayWebhookUseCaseImpl
                                 )
                         );
 
+        // ── Move Order To Dispatching ─────────────────────────────────────
+
         order.markDispatching();
 
         orderRepository.updateStatus(
@@ -122,7 +151,16 @@ public class HandleRazorpayWebhookUseCaseImpl
                 Order.Status.DISPATCHING
         );
 
-//        publishDispatchMessage(order);
+        // ── Firebase Realtime Update ──────────────────────────────────────
+
+        firebaseDispatchPort.updatePaymentStatus(
+                order.getId(),
+                "PAID"
+        );
+
+        // ── Dispatch Event ────────────────────────────────────────────────
+
+        // publishDispatchMessage(order);
 
         log.info(
                 "Webhook processed successfully orderId={}",
@@ -136,6 +174,8 @@ public class HandleRazorpayWebhookUseCaseImpl
                 request.getRazorpayPaymentId()
         );
     }
+
+
 
     private void publishDispatchMessage(
             Order order

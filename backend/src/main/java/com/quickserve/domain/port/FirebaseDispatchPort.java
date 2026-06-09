@@ -22,4 +22,10 @@ public interface FirebaseDispatchPort {
             String partnerId,
             LocalDateTime acceptedAt
     );
+
+
+    void updatePaymentStatus(
+            String orderId,
+            String paymentStatus
+    );
 }

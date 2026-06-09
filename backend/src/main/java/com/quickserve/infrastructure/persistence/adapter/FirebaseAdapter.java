@@ -12,11 +12,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Component
-public class FirebaseDispatchAdapter implements FirebaseDispatchPort {
+public class FirebaseAdapter implements FirebaseDispatchPort {
 
     private final PartnerRepositoryPort partnerRepository;
 
-    public FirebaseDispatchAdapter(PartnerRepositoryPort partnerRepository) {
+    public FirebaseAdapter(PartnerRepositoryPort partnerRepository) {
         this.partnerRepository = partnerRepository;
     }
 
@@ -47,6 +47,47 @@ public class FirebaseDispatchAdapter implements FirebaseDispatchPort {
     }
 
     // ── New ───────────────────────────────────────────────────────────────────
+
+    @Override
+    public void updatePaymentStatus(
+            String orderId,
+            String paymentStatus
+    ) {
+
+        try {
+
+            DatabaseReference ref =
+                    FirebaseDatabase.getInstance()
+                            .getReference(
+                                    "payments/" + orderId
+                            );
+
+            Map<String, Object> data =
+                    new HashMap<>();
+
+            data.put(
+                    "paymentStatus",
+                    paymentStatus
+            );
+
+
+
+            data.put(
+                    "updatedAt",
+                    LocalDateTime.now().toString()
+            );
+
+            ref.setValueAsync(data);
+
+        } catch (Exception ex) {
+
+            throw new RuntimeException(
+                    "Failed to update payment status in Firebase for orderId="
+                            + orderId,
+                    ex
+            );
+        }
+    }
 
     /**
      * Writes accepted partner details under:

@@ -7,6 +7,7 @@ import com.quickserve.domain.entity.AppException;
 import com.quickserve.domain.entity.Order;
 import com.quickserve.domain.entity.Payment;
 import com.quickserve.domain.entity.RazorpayOrderData;
+import com.quickserve.domain.port.FirebaseDispatchPort;
 import com.quickserve.domain.port.OrderRepositoryPort;
 import com.quickserve.domain.port.PaymentRepositoryPort;
 import com.quickserve.infrastructure.payment.RazorpayService;
@@ -63,6 +64,8 @@ public class PlaceOrderUseCaseImpl
     private final ObjectMapper
             objectMapper;
 
+    private final FirebaseDispatchPort firebaseDispatchPort;
+
     @Value("${quickserve.sqs.dispatch-queue-url}")
     private String dispatchQueueUrl;
 
@@ -74,7 +77,8 @@ public class PlaceOrderUseCaseImpl
             PaymentRepositoryPort paymentRepository,
             RazorpayService razorpayService,
             SqsClient sqsClient,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            FirebaseDispatchPort firebaseDispatchPort
     ) {
 
 
@@ -92,6 +96,7 @@ public class PlaceOrderUseCaseImpl
 
         this.objectMapper =
                 objectMapper;
+        this.firebaseDispatchPort = firebaseDispatchPort;
 
 
     }
@@ -222,6 +227,11 @@ public class PlaceOrderUseCaseImpl
             payment.setUpdatedAt(now);
 
             paymentRepository.save(payment);
+
+            firebaseDispatchPort.updatePaymentStatus(
+                    orderId,
+                    "PENDING"
+            );
 
             return new PlaceOrderResponse(
 
