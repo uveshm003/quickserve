@@ -103,7 +103,7 @@ public class PlaceOrderUseCaseImpl
 
     @Override
     public PlaceOrderResponse execute(
-            PlaceOrderRequest req
+            PlaceOrderRequest req, UUID customerId
     ) {
 
 
@@ -140,7 +140,7 @@ public class PlaceOrderUseCaseImpl
 
                 orderId,
 
-                "CUS-TEST",
+                customerId.toString(),
 
                 req.getPincode(),
 

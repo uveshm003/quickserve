@@ -13,7 +13,6 @@ import java.util.List;
  */
 public class PlaceOrderRequest {
 
-    private String customerId;
 
     @NotBlank(message = "pincode is required")
     private String pincode;
@@ -43,15 +42,6 @@ public class PlaceOrderRequest {
 
     // ── Getters / Setters ─────────────────────────────
 
-    public String getCustomerId() {
-        return customerId;
-    }
-
-    public void setCustomerId(
-            String customerId
-    ) {
-        this.customerId = customerId;
-    }
 
     public String getPincode() {
         return pincode;

@@ -1,10 +1,13 @@
+
 package com.quickserve.presentation;
 
 import com.quickserve.application.dto.PlaceOrderRequest;
 import com.quickserve.application.dto.PlaceOrderResponse;
 import com.quickserve.application.usecase.PlaceOrderUseCase;
+import com.quickserve.infrastructure.security.UserPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -33,8 +36,11 @@ public class OrderController {
      */
     @PostMapping("/orders/place")
     public ResponseEntity<PlaceOrderResponse> placeOrder(
-            @Valid @RequestBody PlaceOrderRequest request) {
-        return ResponseEntity.ok(placeOrderUseCase.execute(request));
+            @Valid @RequestBody PlaceOrderRequest req,
+            @AuthenticationPrincipal UserPrincipal principal   // ← injected by Spring
+    ) {
+        PlaceOrderResponse response = placeOrderUseCase.execute(req, principal.userId());
+        return ResponseEntity.ok(response);
     }
 
     // ── Cancel ────────────────────────────────────────────────────────────────
