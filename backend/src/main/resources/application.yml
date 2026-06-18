@@ -4,6 +4,11 @@ spring:
 
   # ── Database ────────────────────────────────────────────────────────────────
   # Same DB as Velocity (catalogue-service). Port 3307, same credentials.
+  profiles:
+    active: dev
+
+
+
 
   datasource:
     url: jdbc:mysql://db-host.invalid:3306/quickserve?createDatabaseIfNotExist=true&useSSL=true&allowPublicKeyRetrieval=true
