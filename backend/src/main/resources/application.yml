@@ -94,4 +94,6 @@ firebase:
 jwt:
   secret: ***REMOVED***
   access-token-expiry-ms: 9000000000        # 15 minutes
-  refresh-token-expiry-ms: 2592000000   # 30 days
+  refresh-token-expiry-ms: 2592000000 # 30 days
+
+
