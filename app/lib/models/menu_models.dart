@@ -9,8 +9,8 @@ class MenuResponse {
 
   factory MenuResponse.fromJson(Map<String, dynamic> json) {
     return MenuResponse(
-      subcategoryId: json['subcategoryId'],
-      offerings: (json['offerings'] as List)
+      subcategoryId: json['subcategoryId'] ?? '',
+      offerings: (json['offerings'] as List? ?? [])
           .map((e) => MenuOffering.fromJson(e))
           .toList(),
     );
@@ -42,12 +42,12 @@ class MenuOffering {
 
   factory MenuOffering.fromJson(Map<String, dynamic> json) {
     return MenuOffering(
-      id: json['id'],
-      name: json['name'],
+      id: json['id'] ?? '',
+      name: json['name'] ?? '',
       description: json['description'] ?? '',
       imageUrl: json['imageUrl'] ?? '',
-      rating: (json['rating'] as num).toDouble(),
-      bookingCount: json['bookingCount'] ?? 0,
+      rating: (json['rating'] as num?)?.toDouble() ?? 0,
+      bookingCount: (json['bookingCount'] as num?)?.toInt() ?? 0,
       bookingLabel: json['bookingLabel'] ?? '',
       extras: (json['extras'] as List? ?? [])
           .map((e) => ExtraOption.fromJson(e))
@@ -78,8 +78,8 @@ class ExtraOption {
     return ExtraOption(
       label: json['label'] ?? '',
       priceId: json['priceId'] ?? '',
-      price: json['price'] ?? 0,
-      duration: json['duration'] ?? 0,
+      price: (json['price'] as num?)?.toInt() ?? 0,
+      duration: (json['duration'] as num?)?.toInt() ?? 0,
     );
   }
 }

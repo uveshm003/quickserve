@@ -28,8 +28,8 @@ class OrderApiService {
     }
 
     final payload = {
-      "pincode": "560001",
-      "city": "Bangalore",
+      "pincode": LocationConfig.pincode,
+      "city": LocationConfig.city,
       "items": summary.items.map((item) {
         return {
           "subcategoryId": subcategoryId,
@@ -65,10 +65,12 @@ class OrderApiService {
       body: jsonEncode(payload),
     );
 
+    await AuthService.throwIfUnauthorized(response.statusCode);
+
     final data = jsonDecode(response.body);
 
-    if (response.statusCode == 200 ||
-        response.statusCode == 201) {
+    if ((response.statusCode == 200 || response.statusCode == 201) &&
+        data['success'] != false) {
       return data;
     }
 

@@ -1,6 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../core/theme/app_theme.dart';
 import '../models/home_responses.dart';
+
+/// Neutral empty placeholder shown while a category icon loads or if it fails.
+Widget _catIconFallback(double box) => Container(
+      height: box,
+      width: box,
+      decoration: BoxDecoration(
+        color: AppColors.sand,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+    );
 
 class CategoryGrid extends StatelessWidget {
   final List<Category> categories;
@@ -37,14 +48,10 @@ class CategoryGrid extends StatelessWidget {
             onTap: () => _showSubcategorySheet(ctx, cat),
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: const [
-                  BoxShadow(
-                      color: Colors.black12,
-                      blurRadius: 4,
-                      offset: Offset(0, 2)),
-                ],
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(color: AppColors.border),
+                boxShadow: AppShadows.card,
               ),
               padding: const EdgeInsets.all(10),
               child: Column(
@@ -56,21 +63,8 @@ class CategoryGrid extends StatelessWidget {
                     height: 52,
                     width: 52,
                     fit: BoxFit.contain,
-                    placeholder: (_, __) => Container(
-                      height: 52,
-                      width: 52,
-                      color: Colors.grey.shade100,
-                    ),
-                    errorWidget: (_, __, ___) => Container(
-                      height: 52,
-                      width: 52,
-                      decoration: BoxDecoration(
-                        color: Colors.blue.shade50,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(Icons.home_repair_service,
-                          color: Colors.blue, size: 28),
-                    ),
+                    placeholder: (_, __) => _catIconFallback(52),
+                    errorWidget: (_, __, ___) => _catIconFallback(52),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -78,8 +72,7 @@ class CategoryGrid extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 11, fontWeight: FontWeight.w500),
+                    style: AppText.caption.copyWith(color: AppColors.ink900),
                   ),
                 ],
               ),
@@ -106,8 +99,8 @@ class _SubcategorySheet extends StatelessWidget {
       builder: (_, scrollController) {
         return Container(
           decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            color: AppColors.warmWhite,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
           ),
           child: Column(
             children: [
@@ -117,7 +110,7 @@ class _SubcategorySheet extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: AppColors.stone,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -129,13 +122,7 @@ class _SubcategorySheet extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        category.name,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      child: Text(category.name, style: AppText.h2),
                     ),
                     IconButton(
                       icon: const Icon(Icons.close),
@@ -176,9 +163,9 @@ class _SubcategorySheet extends StatelessWidget {
                       },
                       child: Container(
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade50,
+                          color: AppColors.sand,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.grey.shade200),
+                          border: Border.all(color: AppColors.stone),
                         ),
                         padding: const EdgeInsets.all(10),
                         child: Column(
@@ -189,21 +176,9 @@ class _SubcategorySheet extends StatelessWidget {
                               height: 48,
                               width: 48,
                               fit: BoxFit.contain,
-                              placeholder: (_, __) => Container(
-                                height: 48,
-                                width: 48,
-                                color: Colors.grey.shade100,
-                              ),
-                              errorWidget: (_, __, ___) => Container(
-                                height: 48,
-                                width: 48,
-                                decoration: BoxDecoration(
-                                  color: Colors.blue.shade50,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: const Icon(Icons.home_repair_service,
-                                    color: Colors.blue, size: 26),
-                              ),
+                              placeholder: (_, __) => _catIconFallback(48),
+                              errorWidget: (_, __, ___) =>
+                                  _catIconFallback(48),
                             ),
                             const SizedBox(height: 6),
                             Text(
@@ -211,8 +186,8 @@ class _SubcategorySheet extends StatelessWidget {
                               textAlign: TextAlign.center,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 11, fontWeight: FontWeight.w500),
+                              style: AppText.caption
+                                  .copyWith(color: AppColors.ink900),
                             ),
                           ],
                         ),

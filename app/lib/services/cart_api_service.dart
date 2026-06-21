@@ -26,6 +26,8 @@ class CartApiService {
       ),
     );
 
+    await AuthService.throwIfUnauthorized(response.statusCode);
+
     final data = jsonDecode(response.body);
 
     if (response.statusCode == 200 &&

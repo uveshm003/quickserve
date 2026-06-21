@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../core/theme/app_theme.dart';
 import '../models/home_responses.dart';
 
 class ServiceCard extends StatelessWidget {
@@ -19,21 +20,21 @@ class ServiceCard extends StatelessWidget {
         },
       ),
       child: Container(
-        width: 150,
-        margin: const EdgeInsets.only(right: 12),
+        width: 160,
+        margin: const EdgeInsets.only(right: AppSpacing.md),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: const [
-            BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2)),
-          ],
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.border),
+          boxShadow: AppShadows.card,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // ── Image ──────────────────────────────────────────────────────
             ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(AppRadius.md)),
               child: CachedNetworkImage(
                 imageUrl: offering.imageUrl,
                 height: 110,
@@ -41,13 +42,14 @@ class ServiceCard extends StatelessWidget {
                 fit: BoxFit.cover,
                 placeholder: (_, __) => Container(
                   height: 110,
-                  color: Colors.grey.shade200,
+                  color: AppColors.sand,
                   child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
                 ),
                 errorWidget: (_, __, ___) => Container(
                   height: 110,
-                  color: Colors.grey.shade200,
-                  child: const Icon(Icons.image_not_supported, color: Colors.grey),
+                  color: AppColors.sand,
+                  child: const Icon(Icons.image_not_supported,
+                      color: AppColors.slate),
                 ),
               ),
             ),
@@ -62,30 +64,24 @@ class ServiceCard extends StatelessWidget {
                     offering.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppText.title.copyWith(fontSize: 13),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '₹${offering.displayPrice}',
-                    style: const TextStyle(
-                      color: Colors.green,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.xs),
                   Row(
                     children: [
-                      const Icon(Icons.star_rounded, color: Colors.amber, size: 14),
+                      const Icon(Icons.star_rounded,
+                          color: AppColors.star, size: 15),
                       const SizedBox(width: 2),
                       Text(
                         '${offering.rating}  ·  ${offering.bookingLabel}',
-                        style: const TextStyle(fontSize: 11, color: Colors.grey),
+                        style: AppText.caption,
                       ),
                     ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    '₹${offering.displayPrice}',
+                    style: AppText.mono(15, w: FontWeight.w600),
                   ),
                 ],
               ),

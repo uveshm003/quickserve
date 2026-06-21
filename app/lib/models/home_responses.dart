@@ -10,14 +10,14 @@ class BannerItem {
   final int displayOrder;
 
   BannerItem.fromJson(Map<String, dynamic> j)
-      : id = j['id'],
-        imageUrl = j['imageUrl'],
-        title = j['title'],
-        subtitle = j['subtitle'],
-        ctaLabel = j['ctaLabel'],
-        navigateType = j['navigateType'],
-        navigateValue = j['navigateValue'],
-        displayOrder = j['displayOrder'];
+      : id = j['id'] ?? '',
+        imageUrl = j['imageUrl'] ?? '',
+        title = j['title'] ?? '',
+        subtitle = j['subtitle'] ?? '',
+        ctaLabel = j['ctaLabel'] ?? 'Book Now',
+        navigateType = j['navigateType'] ?? '',
+        navigateValue = j['navigateValue'] ?? '',
+        displayOrder = (j['displayOrder'] as num?)?.toInt() ?? 0;
 }
 
 // ── Offering (service card inside a section) ──────────────────────────────────
@@ -31,13 +31,13 @@ class Offering {
   final String subcategoryId;
 
   Offering.fromJson(Map<String, dynamic> j)
-      : offeringId = j['offeringId'],
-        name = j['name'],
-        imageUrl = j['imageUrl'],
-        displayPrice = j['displayPrice'],
-        rating = (j['rating'] as num).toDouble(),
-        bookingLabel = j['bookingLabel'],
-        subcategoryId = j['subcategoryId'];
+      : offeringId = j['offeringId'] ?? '',
+        name = j['name'] ?? '',
+        imageUrl = j['imageUrl'] ?? '',
+        displayPrice = (j['displayPrice'] as num?)?.toInt() ?? 0,
+        rating = (j['rating'] as num?)?.toDouble() ?? 0,
+        bookingLabel = j['bookingLabel'] ?? '',
+        subcategoryId = j['subcategoryId'] ?? '';
 }
 
 // ── Section (e.g. "Most Booked") ──────────────────────────────────────────────
@@ -49,11 +49,11 @@ class HomeSection {
   final List<Offering> offerings;
 
   HomeSection.fromJson(Map<String, dynamic> j)
-      : id = j['id'],
-        title = j['title'],
-        subtitle = j['subtitle'],
-        displayOrder = j['displayOrder'],
-        offerings = (j['offerings'] as List)
+      : id = j['id'] ?? '',
+        title = j['title'] ?? '',
+        subtitle = j['subtitle'] ?? '',
+        displayOrder = (j['displayOrder'] as num?)?.toInt() ?? 0,
+        offerings = (j['offerings'] as List? ?? [])
             .map((o) => Offering.fromJson(o))
             .toList();
 }
@@ -66,10 +66,10 @@ class Subcategory {
   final int sortOrder;
 
   Subcategory.fromJson(Map<String, dynamic> j)
-      : id = j['id'],
-        name = j['name'],
-        imageUrl = j['imageUrl'],
-        sortOrder = j['sortOrder'] ?? 0;
+      : id = j['id'] ?? '',
+        name = j['name'] ?? '',
+        imageUrl = j['imageUrl'] ?? '',
+        sortOrder = (j['sortOrder'] as num?)?.toInt() ?? 0;
 }
 
 // ── Category ──────────────────────────────────────────────────────────────────
@@ -81,10 +81,10 @@ class Category {
   final List<Subcategory> subcategories;
 
   Category.fromJson(Map<String, dynamic> j)
-      : id = j['id'],
-        name = j['name'],
-        imageUrl = j['imageUrl'],
-        sortOrder = j['sortOrder'] ?? 0,
+      : id = j['id'] ?? '',
+        name = j['name'] ?? '',
+        imageUrl = j['imageUrl'] ?? '',
+        sortOrder = (j['sortOrder'] as num?)?.toInt() ?? 0,
         subcategories = (j['subcategories'] as List? ?? [])
             .map((s) => Subcategory.fromJson(s))
             .toList();

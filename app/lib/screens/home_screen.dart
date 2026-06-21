@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import '../core/constants/api_constants.dart';
+import '../core/theme/app_theme.dart';
 import '../models/home_responses.dart';
+import '../services/auth_service.dart';
 import '../services/home_api_service.dart';
+import '../widgets/app_states.dart';
+import '../widgets/app_bottom_nav.dart';
 import '../widgets/banner_coursel.dart';
 import '../widgets/category_grid.dart';
 import '../widgets/section_row.dart';
@@ -32,19 +37,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
       setState(() {
         // Parse + sort banners by displayOrder
-        _banners = (data['banners'] as List)
+        _banners = (data['banners'] as List? ?? [])
             .map((b) => BannerItem.fromJson(b))
             .toList()
           ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
 
         // Parse + sort sections by displayOrder
-        _sections = (data['sections'] as List)
+        _sections = (data['sections'] as List? ?? [])
             .map((s) => HomeSection.fromJson(s))
             .toList()
           ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
 
         // Parse + sort categories by sortOrder
-        _categories = (data['categories'] as List)
+        _categories = (data['categories'] as List? ?? [])
             .map((c) => Category.fromJson(c))
             .toList()
           ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
@@ -66,72 +71,138 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _showAccountSheet() {
+    showModalBottomSheet(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: AppSpacing.sm),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.stone,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.location_on_outlined,
+                  color: AppColors.pine600),
+              title: const Text('Service location'),
+              subtitle: const Text(
+                  '${LocationConfig.area}, ${LocationConfig.city} ${LocationConfig.pincode}'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.logout_rounded, color: AppColors.danger),
+              title: Text('Log out',
+                  style: AppText.title.copyWith(color: AppColors.danger)),
+              onTap: () {
+                Navigator.pop(context);
+                _logout();
+              },
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _logout() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text('You will need to sign in again to book services.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('Log out',
+                style: AppText.title.copyWith(color: AppColors.danger)),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    await AuthService.clearTokens();
+    if (!mounted) return;
+    Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+  }
+
   @override
   Widget build(BuildContext context) {
     // ── Loading ─────────────────────────────────────────────────────────────
     if (_loading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: AppLoader());
     }
 
     // ── Error ───────────────────────────────────────────────────────────────
     if (_error != null) {
       return Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline, color: Colors.red, size: 48),
-                const SizedBox(height: 16),
-                Text(_error!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.red)),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    setState(() {
-                      _loading = true;
-                      _error = null;
-                    });
-                    _loadData();
-                  },
-                  child: const Text('Retry'),
-                ),
-              ],
-            ),
-          ),
+        body: AppErrorView(
+          message: _error!,
+          onRetry: () {
+            setState(() {
+              _loading = true;
+              _error = null;
+            });
+            _loadData();
+          },
         ),
       );
     }
 
     // ── Main page ───────────────────────────────────────────────────────────
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        titleSpacing: AppSpacing.lg,
+        title: Row(
           children: [
-            Text('Bangalore',
-                style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.blue)),
-            Text('Marathahalli, 560001',
-                style: TextStyle(fontSize: 12, color: Colors.grey)),
+            const Icon(Icons.location_on_rounded,
+                color: AppColors.primary, size: 22),
+            const SizedBox(width: AppSpacing.sm),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Text(LocationConfig.city, style: AppText.title),
+                    const Icon(Icons.keyboard_arrow_down_rounded,
+                        color: AppColors.ink700, size: 20),
+                  ],
+                ),
+                Text('${LocationConfig.area}, ${LocationConfig.pincode}',
+                    style: AppText.caption),
+              ],
+            ),
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.search, color: Colors.black87),
-            onPressed: () {},
+          GestureDetector(
+            onTap: _showAccountSheet,
+            child: Container(
+              margin: const EdgeInsets.only(right: AppSpacing.lg),
+              width: 42,
+              height: 42,
+              decoration: const BoxDecoration(
+                color: AppColors.sand,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.person_outline_rounded,
+                  color: AppColors.slate, size: 22),
+            ),
           ),
         ],
       ),
+      bottomNavigationBar: const AppBottomNav(currentIndex: 0),
       body: RefreshIndicator(
         onRefresh: () async {
           setState(() => _loading = true);
@@ -142,16 +213,38 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // 0. Search bar
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.md),
+                child: Container(
+                  height: 50,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                  decoration: BoxDecoration(
+                    color: AppColors.sand,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.search_rounded,
+                          color: AppColors.slate, size: 20),
+                      const SizedBox(width: AppSpacing.md),
+                      Text('Search a service or pro',
+                          style: AppText.bodyMuted.copyWith(fontSize: 15)),
+                    ],
+                  ),
+                ),
+              ),
+
               // 1. Banner carousel
               BannerCarousel(banners: _banners),
 
               // 2. Categories grid (tap → bottom sheet)
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Text(
-                  'Our Services',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 0),
+                child: Text('Our services', style: AppText.h2),
               ),
               CategoryGrid(categories: _categories),
 

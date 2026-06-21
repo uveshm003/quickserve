@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../models/menu_models.dart';
 
 class AddToCartSheet extends StatefulWidget {
@@ -29,57 +30,63 @@ class _AddToCartSheetState
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Select Package',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.stone,
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
-
-            const SizedBox(height: 16),
-
-            ...widget.extras.map(
-                  (extra) => RadioListTile<ExtraOption>(
-                value: extra,
-                groupValue: selected,
-                title: Text(extra.label),
-                subtitle: Text(
-                  '${extra.duration} mins',
-                ),
-                secondary: Text(
-                  '₹${extra.price}',
-                ),
-                onChanged: (value) {
-                  setState(() {
-                    selected = value;
-                  });
-                },
+            const SizedBox(height: AppSpacing.lg),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text('Select package', style: AppText.h2),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            RadioGroup<ExtraOption>(
+              groupValue: selected,
+              onChanged: (value) => setState(() => selected = value),
+              child: Column(
+                children: widget.extras.map((extra) {
+                  final isSel = selected == extra;
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: isSel ? AppColors.pine50 : AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      border: Border.all(
+                          color:
+                              isSel ? AppColors.pine400 : AppColors.stone),
+                    ),
+                    child: RadioListTile<ExtraOption>(
+                      value: extra,
+                      activeColor: AppColors.pine500,
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm),
+                      title: Text(extra.label, style: AppText.title),
+                      subtitle:
+                          Text('${extra.duration} mins', style: AppText.caption),
+                      secondary: Text('₹${extra.price}',
+                          style: AppText.mono(15, w: FontWeight.w600)),
+                    ),
+                  );
+                }).toList(),
               ),
             ),
-
-            const SizedBox(height: 20),
-
+            const SizedBox(height: AppSpacing.md),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(
-                    context,
-                    selected,
-                  );
-                },
-                child: const Text(
-                  'Add To Cart',
-                ),
+                onPressed: () => Navigator.pop(context, selected),
+                child: const Text('Add to cart'),
               ),
             ),
-
-            const SizedBox(height: 12),
           ],
         ),
       ),

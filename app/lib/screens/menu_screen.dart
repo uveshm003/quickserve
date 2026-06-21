@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/menu_models.dart';
 import '../services/cart_state_service.dart';
 import '../services/menu_api_service.dart';
+import '../widgets/app_states.dart';
 import '../widgets/menu/add_to_cart_sheet.dart';
 import '../widgets/menu/offering_card.dart';
 import '../widgets/menu/offering_detail_sheet.dart';
@@ -131,6 +132,8 @@ class _MenuScreenState extends State<MenuScreen> {
       return;
     }
 
+    if (!mounted) return;
+
     final selectedExtra =
     await showModalBottomSheet<
         ExtraOption>(
@@ -167,27 +170,24 @@ class _MenuScreenState extends State<MenuScreen> {
         args?['name'] ?? 'Services';
 
     if (_loading) {
-      return const Scaffold(
-        body: Center(
-          child:
-          CircularProgressIndicator(),
-        ),
+      return Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: const AppLoader(),
       );
     }
 
     if (_error != null) {
       return Scaffold(
-        appBar: AppBar(
-          title: Text(title),
-        ),
-        body: Center(
-          child: Padding(
-            padding:
-            const EdgeInsets.all(
-              16,
-            ),
-            child: Text(_error!),
-          ),
+        appBar: AppBar(title: Text(title)),
+        body: AppErrorView(
+          message: _error!,
+          onRetry: () {
+            setState(() {
+              _loading = true;
+              _error = null;
+            });
+            _loadMenu();
+          },
         ),
       );
     }

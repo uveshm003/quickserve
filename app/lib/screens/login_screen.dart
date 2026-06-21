@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+
+import '../core/theme/app_theme.dart';
 import '../services/auth_api_service.dart';
+import '../widgets/quickserve_logo.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -24,13 +27,22 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
 
     try {
       await AuthApiService.requestOtp(mobile);
-      setState(() { _otpSent = true; _loading = false; });
+      setState(() {
+        _otpSent = true;
+        _loading = false;
+      });
     } catch (e) {
-      setState(() { _error = e.toString(); _loading = false; });
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
     }
   }
 
@@ -44,7 +56,10 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
 
     try {
       // verifyOtp internally calls AuthService.saveTokens()
@@ -54,7 +69,10 @@ class _LoginScreenState extends State<LoginScreen> {
         Navigator.pushReplacementNamed(context, '/home');
       }
     } catch (e) {
-      setState(() { _error = e.toString(); _loading = false; });
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
     }
   }
 
@@ -68,21 +86,33 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 48),
+              const SizedBox(height: AppSpacing.xxxl),
 
-              const Text('Welcome to QuickServe',
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              const Text('Login with your mobile number',
-                  style: TextStyle(fontSize: 14, color: Colors.grey)),
-              const SizedBox(height: 40),
+              // ── Brand mark ───────────────────────────────────────────────
+              const QuickServeWordmark(markSize: 34),
+
+              const SizedBox(height: AppSpacing.xxxl),
+
+              Text(
+                _otpSent ? 'Verify your\nnumber' : 'Welcome 👋',
+                style: AppText.display,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                _otpSent
+                    ? 'Enter the 6-digit code we sent to +91 ${_mobileController.text.trim()}'
+                    : 'Login or sign up with your mobile number to book trusted home services.',
+                style: AppText.bodyMuted.copyWith(fontSize: 15),
+              ),
+
+              const SizedBox(height: AppSpacing.xxxl),
 
               // ── Mobile field ─────────────────────────────────────────────
               TextField(
@@ -90,68 +120,94 @@ class _LoginScreenState extends State<LoginScreen> {
                 keyboardType: TextInputType.phone,
                 maxLength: 10,
                 enabled: !_otpSent,
+                style: AppText.title,
                 decoration: InputDecoration(
-                  labelText: 'Mobile Number',
-                  prefixText: '+91  ',
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10)),
+                  labelText: 'Mobile number',
+                  prefixText: '+91   ',
+                  prefixStyle: AppText.title,
                   counterText: '',
                 ),
               ),
 
-              const SizedBox(height: 16),
-
               // ── OTP field (shown after OTP is sent) ──────────────────────
               if (_otpSent) ...[
+                const SizedBox(height: AppSpacing.lg),
                 TextField(
                   controller: _otpController,
                   keyboardType: TextInputType.number,
                   maxLength: 6,
-                  decoration: InputDecoration(
+                  autofocus: true,
+                  style: AppText.title.copyWith(letterSpacing: 8),
+                  decoration: const InputDecoration(
                     labelText: 'Enter OTP',
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10)),
                     counterText: '',
                   ),
                 ),
-                const SizedBox(height: 8),
-                GestureDetector(
-                  onTap: () => setState(() { _otpSent = false; _otpController.clear(); }),
-                  child: const Text('Change number',
-                      style: TextStyle(color: Colors.blue, fontSize: 13)),
+                const SizedBox(height: AppSpacing.sm),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 0),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => setState(() {
+                    _otpSent = false;
+                    _otpController.clear();
+                    _error = null;
+                  }),
+                  child: const Text('Change number'),
                 ),
-                const SizedBox(height: 16),
               ],
 
               // ── Error ────────────────────────────────────────────────────
               if (_error != null) ...[
-                Text(_error!,
-                    style: const TextStyle(color: Colors.red, fontSize: 13)),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.lg),
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: AppColors.dangerSoft,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline,
+                          color: AppColors.danger, size: 18),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          _error!.replaceFirst('Exception: ', ''),
+                          style: AppText.caption
+                              .copyWith(color: AppColors.danger),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
 
+              const SizedBox(height: AppSpacing.xxl),
+
               // ── Button ───────────────────────────────────────────────────
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                  onPressed: _loading
-                      ? null
-                      : (_otpSent ? _verifyOtp : _requestOtp),
-                  child: _loading
-                      ? const SizedBox(
-                          height: 22,
-                          width: 22,
-                          child: CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2))
-                      : Text(_otpSent ? 'Verify OTP' : 'Send OTP',
-                          style: const TextStyle(fontSize: 16)),
+              ElevatedButton(
+                onPressed: _loading
+                    ? null
+                    : (_otpSent ? _verifyOtp : _requestOtp),
+                child: _loading
+                    ? const SizedBox(
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(
+                            color: Colors.white, strokeWidth: 2.4),
+                      )
+                    : Text(_otpSent ? 'Verify & continue' : 'Send OTP'),
+              ),
+
+              const SizedBox(height: AppSpacing.xl),
+              Center(
+                child: Text(
+                  'By continuing you agree to our Terms & Privacy Policy',
+                  textAlign: TextAlign.center,
+                  style: AppText.caption.copyWith(color: AppColors.ink300),
                 ),
               ),
             ],

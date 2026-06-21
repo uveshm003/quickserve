@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../models/menu_models.dart';
 
 class OfferingCard extends StatelessWidget {
@@ -96,12 +97,15 @@ class OfferingCard extends StatelessWidget {
 
                   const SizedBox(height: 8),
 
-                  Text(
-                    'Starts at ₹$startingPrice',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green,
-                    ),
+                  Row(
+                    children: [
+                      Text('Starts at ', style: AppText.caption),
+                      Text(
+                        '₹$startingPrice',
+                        style: AppText.mono(15,
+                            w: FontWeight.w600, color: AppColors.pine700),
+                      ),
+                    ],
                   ),
 
                   const SizedBox(height: 12),

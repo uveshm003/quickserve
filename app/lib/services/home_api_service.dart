@@ -1,17 +1,17 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../core/constants/api_constants.dart';
 import 'auth_service.dart';
 
 class HomeApiService {
-  static const String _baseUrl =
-      'https://quickserve-production-8aaa.up.railway.app/api/v1';
+  static const String _baseUrl = ApiConstants.baseUrl;
 
   // ── Fetch homepage data ───────────────────────────────────────────────────
   // GET /homepage?city=bangalore&pincode=560001
   // Header: Authorization: Bearer <accessToken>
   static Future<Map<String, dynamic>> fetchHomepage({
-    String city = 'bangalore',
-    String pincode = '560001',
+    String city = LocationConfig.city,
+    String pincode = LocationConfig.pincode,
   }) async {
     final token = await AuthService.getAccessToken();
 

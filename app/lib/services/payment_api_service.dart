@@ -21,6 +21,8 @@ class PaymentApiService {
       },
     );
 
+    await AuthService.throwIfUnauthorized(response.statusCode);
+
     final data =
     jsonDecode(response.body);
 

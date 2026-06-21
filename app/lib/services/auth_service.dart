@@ -4,6 +4,16 @@ class AuthService {
   static const _storage = FlutterSecureStorage();
   static const _accessTokenKey = 'access_token';
   static const _refreshTokenKey = 'refresh_token';
+  static const _onboardingSeenKey = 'onboarding_seen';
+
+  // ── Onboarding (first-run walkthrough) ────────────────────────────────────
+  static Future<bool> hasSeenOnboarding() async {
+    return await _storage.read(key: _onboardingSeenKey) == 'true';
+  }
+
+  static Future<void> markOnboardingSeen() async {
+    await _storage.write(key: _onboardingSeenKey, value: 'true');
+  }
 
   // ── Save both tokens after login ──────────────────────────────────────────
   static Future<void> saveTokens({
@@ -30,8 +40,18 @@ class AuthService {
     return token != null && token.isNotEmpty;
   }
 
-  // ── Clear on logout ───────────────────────────────────────────────────────
+  // ── Clear on logout (keeps the onboarding flag so it isn't shown again) ───
   static Future<void> clearTokens() async {
-    await _storage.deleteAll();
+    await _storage.delete(key: _accessTokenKey);
+    await _storage.delete(key: _refreshTokenKey);
+  }
+
+  /// Call after every authenticated request. On 401 it clears the session and
+  /// throws a recognizable "Session expired" error the UI routes to login on.
+  static Future<void> throwIfUnauthorized(int statusCode) async {
+    if (statusCode == 401 || statusCode == 403) {
+      await clearTokens();
+      throw Exception('Session expired. Please login again.');
+    }
   }
 }
