@@ -1,27 +1,22 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-
 import '../core/constants/api_constants.dart';
-import '../services/auth_service.dart';
+import '../core/network/api_client.dart';
+import '../core/network/api_exception.dart';
 import '../services/cart_state_service.dart';
 
 class OrderApiService {
+  // POST /orders/place  (auth required)
   static Future<Map<String, dynamic>> placeOrder({
     required DateTime scheduledTime,
     required String paymentMethod,
     required bool autoAssign,
   }) async {
-    final token = await AuthService.getAccessToken();
-
     final summary = CartStateService.summary;
 
     if (summary == null) {
       throw Exception('Cart not validated');
     }
 
-    final subcategoryId =
-        CartStateService.currentSubcategoryId;
+    final subcategoryId = CartStateService.currentSubcategoryId;
 
     if (subcategoryId == null) {
       throw Exception('Subcategory missing');
@@ -44,45 +39,29 @@ class OrderApiService {
         };
       }).toList(),
       "finalAmount": summary.finalAmount,
-
-      // IMPORTANT FIX
-      "scheduledTime": _formatDateTime(
-        scheduledTime,
-      ),
-
+      "scheduledTime": _formatDateTime(scheduledTime),
       "paymentMethod": paymentMethod,
       "autoAssign": autoAssign,
     };
 
-    final response = await http.post(
-      Uri.parse(
-        '${ApiConstants.baseUrl}/orders/place',
-      ),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-      body: jsonEncode(payload),
-    );
+    final res = await ApiClient.instance.post('/orders/place', body: payload);
 
-    await AuthService.throwIfUnauthorized(response.statusCode);
-
-    final data = jsonDecode(response.body);
-
-    if ((response.statusCode == 200 || response.statusCode == 201) &&
-        data['success'] != false) {
-      return data;
+    // Preserve exact original behavior: accept 200 OR 201 when success isn't
+    // explicitly false (an absent success field still counts as success).
+    final body = res.body;
+    if ((res.statusCode == 200 || res.statusCode == 201) &&
+        (body is! Map || body['success'] != false)) {
+      return (body as Map).cast<String, dynamic>();
     }
 
-    throw Exception(
-      data['message'] ??
+    throw ApiException(
+      (body is Map ? body['message'] as String? : null) ??
           'Order placement failed',
+      res.statusCode,
     );
   }
 
-  static String _formatDateTime(
-      DateTime dt,
-      ) {
+  static String _formatDateTime(DateTime dt) {
     return "${dt.year.toString().padLeft(4, '0')}-"
         "${dt.month.toString().padLeft(2, '0')}-"
         "${dt.day.toString().padLeft(2, '0')}T"

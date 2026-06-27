@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/constants/api_constants.dart';
+import '../core/network/api_exception.dart';
 import '../core/theme/app_theme.dart';
 import '../models/home_responses.dart';
 import '../services/auth_service.dart';
@@ -56,18 +57,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
         _loading = false;
       });
+    } on SessionExpiredException {
+      // Session gone — clear the stack and return to login.
+      if (mounted) {
+        Navigator.pushNamedAndRemoveUntil(context, '/login', (r) => false);
+      }
     } catch (e) {
       setState(() {
-        _error = e.toString();
+        _error = e is ApiException ? e.message : e.toString();
         _loading = false;
       });
-
-      // If session expired, go back to login
-      if (e.toString().contains('Session expired')) {
-        if (mounted) {
-          Navigator.pushReplacementNamed(context, '/login');
-        }
-      }
     }
   }
 

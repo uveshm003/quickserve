@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/network/api_exception.dart';
 import '../core/theme/app_theme.dart';
 import '../models/cart_models.dart';
 import '../services/cart_api_service.dart';
@@ -44,11 +45,15 @@ class _CartScreenState extends State<CartScreen> {
         _summary = summary;
         _loading = false;
       });
+    } on SessionExpiredException {
+      if (mounted) {
+        Navigator.pushNamedAndRemoveUntil(context, '/login', (r) => false);
+      }
     } catch (e) {
       if (!mounted) return;
 
       setState(() {
-        _error = e.toString();
+        _error = e is ApiException ? e.message : e.toString();
         _loading = false;
       });
     }

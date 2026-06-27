@@ -1,57 +1,54 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-
-import '../core/constants/api_constants.dart';
+import '../core/network/api_client.dart';
+import '../core/network/api_exception.dart';
 import 'auth_service.dart';
 
 class AuthApiService {
-  static const String _baseUrl = ApiConstants.baseUrl;
-
   // ── Step 1: Request OTP ───────────────────────────────────────────────────
+  // POST /auth/request-otp  (no auth)
   static Future<Map<String, dynamic>> requestOtp(String mobileNumber) async {
-    final response = await http.post(
-      Uri.parse('$_baseUrl/auth/request-otp'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'mobileNumber': mobileNumber}),
+    final res = await ApiClient.instance.post(
+      '/auth/request-otp',
+      auth: false,
+      body: {'mobileNumber': mobileNumber},
     );
 
-    final data = jsonDecode(response.body);
-
-    if (response.statusCode == 200 && data['success'] == true) {
-      return data;
+    final body = res.body;
+    if (res.statusCode == 200 && body is Map && body['success'] == true) {
+      return body.cast<String, dynamic>();
     }
 
-    throw Exception(data['message'] ?? 'Failed to send OTP');
+    throw ApiException(
+      (body is Map ? body['message'] as String? : null) ?? 'Failed to send OTP',
+      res.statusCode,
+    );
   }
 
   // ── Step 2: Verify OTP & get tokens ──────────────────────────────────────
+  // POST /auth/verify-otp  (no auth)
   static Future<void> verifyOtp({
     required String mobileNumber,
     required String otp,
   }) async {
-    final response = await http.post(
-      Uri.parse('$_baseUrl/auth/verify-otp'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'mobileNumber': mobileNumber,
-        'otp': otp,
-      }),
+    final res = await ApiClient.instance.post(
+      '/auth/verify-otp',
+      auth: false,
+      body: {'mobileNumber': mobileNumber, 'otp': otp},
     );
 
-    final data = jsonDecode(response.body);
-
-    if (response.statusCode == 200 && data['success'] == true) {
-      final accessToken = data['data']['accessToken'] as String;
-      final refreshToken = data['data']['refreshToken'] as String;
-
+    final body = res.body;
+    if (res.statusCode == 200 && body is Map && body['success'] == true) {
+      final data = body['data'] as Map<String, dynamic>;
       await AuthService.saveTokens(
-        accessToken: accessToken,
-        refreshToken: refreshToken,
+        accessToken: data['accessToken'] as String,
+        refreshToken: data['refreshToken'] as String,
       );
-
       return;
     }
 
-    throw Exception(data['message'] ?? 'OTP verification failed');
+    throw ApiException(
+      (body is Map ? body['message'] as String? : null) ??
+          'OTP verification failed',
+      res.statusCode,
+    );
   }
 }

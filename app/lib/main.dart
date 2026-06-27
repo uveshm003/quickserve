@@ -10,6 +10,10 @@ import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/menu_screen.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/bookings_screen.dart';
+import 'screens/search_screen.dart';
+import 'screens/offers_screen.dart';
 import 'services/auth_service.dart';
 
 Future<void> main() async {
@@ -43,6 +47,10 @@ class MyApp extends StatelessWidget {
         '/home': (ctx) => const HomeScreen(),
         '/menu': (ctx) => const MenuScreen(),
         '/cart': (ctx) => const CartScreen(),
+        '/profile': (ctx) => const ProfileScreen(),
+        '/bookings': (ctx) => const BookingsScreen(),
+        '/search': (ctx) => const SearchScreen(),
+        '/offers': (ctx) => const OffersScreen(),
       },
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/network/api_exception.dart';
 import '../models/menu_models.dart';
 import '../services/cart_state_service.dart';
 import '../services/menu_api_service.dart';
@@ -44,11 +45,15 @@ class _MenuScreenState extends State<MenuScreen> {
         _menu = menu;
         _loading = false;
       });
+    } on SessionExpiredException {
+      if (mounted) {
+        Navigator.pushNamedAndRemoveUntil(context, '/login', (r) => false);
+      }
     } catch (e) {
       if (!mounted) return;
 
       setState(() {
-        _error = e.toString();
+        _error = e is ApiException ? e.message : e.toString();
         _loading = false;
       });
     }

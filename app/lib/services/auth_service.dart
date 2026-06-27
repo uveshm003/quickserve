@@ -48,6 +48,11 @@ class AuthService {
 
   /// Call after every authenticated request. On 401 it clears the session and
   /// throws a recognizable "Session expired" error the UI routes to login on.
+  ///
+  /// Superseded by centralized 401/403 handling in `ApiClient`
+  /// (`core/network/api_client.dart`), which throws `SessionExpiredException`.
+  /// Kept temporarily for any out-of-band callers; remove in a follow-up.
+  @Deprecated('Handled centrally by ApiClient; will be removed.')
   static Future<void> throwIfUnauthorized(int statusCode) async {
     if (statusCode == 401 || statusCode == 403) {
       await clearTokens();

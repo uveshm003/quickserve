@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 
 /// Bottom navigation bar matching the QuickServe design (warm-white, top
-/// hairline, pine-active). Only "Home" is wired today; the rest surface a
-/// "coming soon" snackbar — mirroring the prototype's behaviour.
+/// hairline, pine-active). Tabs swap screens via `pushReplacementNamed`
+/// ([_routes]); any unmapped tab falls back to a "coming soon" snackbar.
 class AppBottomNav extends StatelessWidget {
   final int currentIndex;
   const AppBottomNav({super.key, this.currentIndex = 0});
@@ -16,6 +16,15 @@ class AppBottomNav extends StatelessWidget {
     (Icons.local_offer_rounded, 'Offers'),
     (Icons.person_rounded, 'Profile'),
   ];
+
+  /// Tab index → named route for the tabs that have a real screen.
+  static const _routes = <int, String>{
+    0: '/home',
+    1: '/bookings',
+    2: '/search',
+    3: '/offers',
+    4: '/profile',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +45,11 @@ class AppBottomNav extends StatelessWidget {
                 child: InkWell(
                   onTap: () {
                     if (i == currentIndex) return;
+                    final route = _routes[i];
+                    if (route != null) {
+                      Navigator.pushReplacementNamed(context, route);
+                      return;
+                    }
                     ScaffoldMessenger.of(context)
                       ..hideCurrentSnackBar()
                       ..showSnackBar(

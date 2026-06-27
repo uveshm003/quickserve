@@ -1,44 +1,20 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-
-import '../core/constants/api_constants.dart';
+import '../core/network/api_client.dart';
+import '../core/network/api_exception.dart';
 import '../models/payment_models.dart';
-import 'auth_service.dart';
 
 class PaymentApiService {
-  static Future<List<PaymentOption>>
-  getPaymentOptions() async {
-    final token =
-    await AuthService.getAccessToken();
+  // GET /payments/options  (auth required)
+  // Note: this endpoint has no {success, data} envelope — it returns
+  // { "options": [...] } and is considered successful only on 200.
+  static Future<List<PaymentOption>> getPaymentOptions() async {
+    final res = await ApiClient.instance.get('/payments/options');
 
-    final response = await http.get(
-      Uri.parse(
-        '${ApiConstants.baseUrl}/payments/options',
-      ),
-      headers: {
-        'Authorization': 'Bearer $token',
-      },
-    );
-
-    await AuthService.throwIfUnauthorized(response.statusCode);
-
-    final data =
-    jsonDecode(response.body);
-
-    if (response.statusCode != 200) {
-      throw Exception(
-        'Unable to fetch payment options',
-      );
+    if (res.statusCode != 200) {
+      throw ApiException('Unable to fetch payment options', res.statusCode);
     }
 
     final options =
-        data['options'] as List? ?? [];
-
-    return options
-        .map(
-          (e) => PaymentOption.fromJson(e),
-    )
-        .toList();
+        (res.body is Map ? res.body['options'] as List? : null) ?? [];
+    return options.map((e) => PaymentOption.fromJson(e)).toList();
   }
 }

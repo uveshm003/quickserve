@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/constants/api_constants.dart';
+import '../core/network/api_exception.dart';
 import '../core/theme/app_theme.dart';
 import '../models/cart_models.dart';
 import '../models/payment_models.dart';
@@ -62,13 +63,17 @@ class _CheckoutScreenState
 
         _loading = false;
       });
+    } on SessionExpiredException {
+      if (mounted) {
+        Navigator.pushNamedAndRemoveUntil(context, '/login', (r) => false);
+      }
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context)
           .showSnackBar(
         SnackBar(
-          content: Text(e.toString()),
+          content: Text(e is ApiException ? e.message : e.toString()),
         ),
       );
 
@@ -189,12 +194,17 @@ class _CheckoutScreenState
 
       if (!mounted) return;
       _showOrderPlaced(response['orderId']?.toString());
+    } on SessionExpiredException {
+      if (mounted) {
+        Navigator.pushNamedAndRemoveUntil(context, '/login', (r) => false);
+      }
     } catch (e) {
       if (!mounted) return;
+      final msg =
+          e is ApiException ? e.message : e.toString().replaceFirst('Exception: ', '');
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-            content: Text(e.toString().replaceFirst('Exception: ', ''))));
+        ..showSnackBar(SnackBar(content: Text(msg)));
     } finally {
       if (mounted) setState(() => _placingOrder = false);
     }
