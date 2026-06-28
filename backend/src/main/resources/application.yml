@@ -4,8 +4,6 @@ spring:
 
   # ── Database ────────────────────────────────────────────────────────────────
   # Same DB as Velocity (catalogue-service). Port 3307, same credentials.
-  profiles:
-    active: dev
 
 
 
