@@ -107,4 +107,60 @@ void main() {
       expect(res.body['orderId'], 'o1');
     });
   });
+
+  group('token refresh on 401', () {
+    test('401 -> refresh succeeds -> original request retried & succeeds',
+        () async {
+      FlutterSecureStorage.setMockInitialValues(
+          {'access_token': 'old', 'refresh_token': 'r1'});
+      var homepageCalls = 0;
+      final c = ApiClient(httpClient: MockClient((req) async {
+        if (req.url.path.endsWith('/auth/refresh')) {
+          return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': {'accessToken': 'new', 'refreshToken': 'r2'}
+              }),
+              200);
+        }
+        homepageCalls++;
+        // First call 401 (stale token); after refresh, succeed.
+        return homepageCalls == 1
+            ? http.Response('', 401)
+            : http.Response(
+                jsonEncode({'success': true, 'data': {'ok': true}}), 200);
+      }));
+
+      final res = await c.get('/homepage');
+      expect(res.statusCode, 200);
+      expect(res.unwrapData(), {'ok': true});
+      expect(homepageCalls, 2); // original + one retry
+    });
+
+    test('401 -> refresh fails -> SessionExpiredException', () async {
+      FlutterSecureStorage.setMockInitialValues(
+          {'access_token': 'old', 'refresh_token': 'r1'});
+      final c = ApiClient(httpClient: MockClient((req) async {
+        if (req.url.path.endsWith('/auth/refresh')) {
+          return http.Response('', 401); // refresh rejected
+        }
+        return http.Response('', 401);
+      }));
+      await expectLater(
+          c.get('/homepage'), throwsA(isA<SessionExpiredException>()));
+    });
+
+    test('401 with no refresh token -> SessionExpiredException (no refresh call)',
+        () async {
+      FlutterSecureStorage.setMockInitialValues({'access_token': 'old'});
+      var refreshCalled = false;
+      final c = ApiClient(httpClient: MockClient((req) async {
+        if (req.url.path.endsWith('/auth/refresh')) refreshCalled = true;
+        return http.Response('', 401);
+      }));
+      await expectLater(
+          c.get('/homepage'), throwsA(isA<SessionExpiredException>()));
+      expect(refreshCalled, isFalse);
+    });
+  });
 }

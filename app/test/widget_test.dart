@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:quick_serve_flutter/screens/profile_screen.dart';
 import 'package:quick_serve_flutter/screens/bookings_screen.dart';
 import 'package:quick_serve_flutter/screens/offers_screen.dart';
 import 'package:quick_serve_flutter/screens/search_screen.dart';
+import 'package:quick_serve_flutter/screens/home_shell.dart';
 import 'package:quick_serve_flutter/widgets/app_bottom_nav.dart';
 
 /// Pumps a screen, asserts the loading spinner, then advances past the mock
@@ -77,5 +79,45 @@ void main() {
 
     expect(find.text('OFFERS PAGE'), findsOneWidget);
     expect(find.text('START'), findsNothing); // pushReplacementNamed swapped it
+  });
+
+  testWidgets('AppBottomNav: inside ShellScope, tap calls onSelect (no route)',
+      (tester) async {
+    int? selected;
+    await tester.pumpWidget(MaterialApp(
+      home: ShellScope(
+        onSelect: (i) => selected = i,
+        child: const Scaffold(
+          body: Center(child: Text('SHELL')),
+          bottomNavigationBar: AppBottomNav(currentIndex: 0),
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('Offers'));
+    await tester.pump();
+
+    expect(selected, 3); // shell tab switched, not navigated
+    expect(find.text('SHELL'), findsOneWidget); // no route change
+  });
+
+  testWidgets('HomeShell: switches tabs via IndexedStack (state preserved)',
+      (tester) async {
+    // Seed a token so the Home tab doesn't bounce to /login on a null token;
+    // the test network stub returns 400 so Home lands on its error state.
+    FlutterSecureStorage.setMockInitialValues({'access_token': 'x'});
+
+    await tester.pumpWidget(const MaterialApp(home: HomeShell()));
+    await tester.pump(const Duration(milliseconds: 600)); // settle initial loads
+
+    // Switch to Profile tab — IndexedStack swaps to the (already-built) screen.
+    await tester.tap(find.text('Profile'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Aarav Sharma'), findsOneWidget);
+
+    // Switch to Offers — its content shows; Profile state stays alive off-stage.
+    await tester.tap(find.text('Offers'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Welcome offer'), findsOneWidget);
   });
 }

@@ -2,9 +2,26 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 
+/// Provided by [HomeShell] so the bottom nav can switch the persistent
+/// `IndexedStack` tab (preserving state, no re-fetch) instead of pushing a new
+/// route. When absent (a screen shown standalone), the nav falls back to route
+/// navigation.
+class ShellScope extends InheritedWidget {
+  final void Function(int index) onSelect;
+
+  const ShellScope({super.key, required this.onSelect, required super.child});
+
+  static ShellScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ShellScope>();
+
+  @override
+  bool updateShouldNotify(ShellScope oldWidget) => false;
+}
+
 /// Bottom navigation bar matching the QuickServe design (warm-white, top
-/// hairline, pine-active). Tabs swap screens via `pushReplacementNamed`
-/// ([_routes]); any unmapped tab falls back to a "coming soon" snackbar.
+/// hairline, pine-active). Inside a [ShellScope] it switches the shell tab;
+/// standalone it swaps screens via `pushReplacementNamed` ([_routes]); any
+/// unmapped, shell-less tab falls back to a "coming soon" snackbar.
 class AppBottomNav extends StatelessWidget {
   final int currentIndex;
   const AppBottomNav({super.key, this.currentIndex = 0});
@@ -45,6 +62,13 @@ class AppBottomNav extends StatelessWidget {
                 child: InkWell(
                   onTap: () {
                     if (i == currentIndex) return;
+                    // Inside the shell: switch the persistent tab.
+                    final shell = ShellScope.maybeOf(context);
+                    if (shell != null) {
+                      shell.onSelect(i);
+                      return;
+                    }
+                    // Standalone: navigate by route.
                     final route = _routes[i];
                     if (route != null) {
                       Navigator.pushReplacementNamed(context, route);

@@ -7,6 +7,9 @@ import '../services/auth_service.dart';
 import '../services/profile_api_service.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_states.dart';
+import 'help_support_screen.dart';
+import 'payment_methods_screen.dart';
+import 'saved_addresses_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -76,12 +79,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
   }
 
-  void _comingSoon(String label) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$label — coming soon')));
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -106,22 +103,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _ActionTile(
           icon: Icons.calendar_today_rounded,
           label: 'My Bookings',
-          onTap: () => Navigator.pushNamed(context, '/bookings'),
+          // Inside the shell, switch to the Bookings tab (keeps tab state);
+          // standalone, push the route.
+          onTap: () {
+            final shell = ShellScope.maybeOf(context);
+            if (shell != null) {
+              shell.onSelect(1);
+            } else {
+              Navigator.pushNamed(context, '/bookings');
+            }
+          },
         ),
         _ActionTile(
           icon: Icons.location_on_rounded,
           label: 'Saved Addresses',
-          onTap: () => _comingSoon('Saved Addresses'),
+          onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const SavedAddressesScreen())),
         ),
         _ActionTile(
           icon: Icons.payment_rounded,
           label: 'Payment Methods',
-          onTap: () => _comingSoon('Payment Methods'),
+          onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const PaymentMethodsScreen())),
         ),
         _ActionTile(
           icon: Icons.help_outline_rounded,
           label: 'Help & Support',
-          onTap: () => _comingSoon('Help & Support'),
+          onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const HelpSupportScreen())),
         ),
         const SizedBox(height: AppSpacing.xl),
         OutlinedButton.icon(

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import '../core/constants/api_constants.dart';
 import '../core/network/api_exception.dart';
 import '../core/theme/app_theme.dart';
 import '../models/home_responses.dart';
 import '../services/auth_service.dart';
 import '../services/home_api_service.dart';
+import '../services/location_service.dart';
+import 'location_picker_screen.dart';
 import '../widgets/app_states.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/banner_coursel.dart';
@@ -70,6 +71,17 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _changeLocation() async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const LocationPickerScreen()),
+    );
+    if (changed == true && mounted) {
+      setState(() => _loading = true);
+      await _loadData();
+    }
+  }
+
   void _showAccountSheet() {
     showModalBottomSheet(
       context: context,
@@ -90,8 +102,8 @@ class _HomeScreenState extends State<HomeScreen> {
               leading: const Icon(Icons.location_on_outlined,
                   color: AppColors.pine600),
               title: const Text('Service location'),
-              subtitle: const Text(
-                  '${LocationConfig.area}, ${LocationConfig.city} ${LocationConfig.pincode}'),
+              subtitle: Text(
+                  '${LocationService.area}, ${LocationService.city} ${LocationService.pincode}'),
             ),
             ListTile(
               leading: const Icon(Icons.logout_rounded, color: AppColors.danger),
@@ -137,13 +149,19 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     // ── Loading ─────────────────────────────────────────────────────────────
+    // Keep the bottom nav in every state so the user is never stranded if the
+    // homepage is slow or fails (matters now that all tabs share one shell).
     if (_loading) {
-      return const Scaffold(body: AppLoader());
+      return const Scaffold(
+        body: AppLoader(),
+        bottomNavigationBar: AppBottomNav(currentIndex: 0),
+      );
     }
 
     // ── Error ───────────────────────────────────────────────────────────────
     if (_error != null) {
       return Scaffold(
+        bottomNavigationBar: const AppBottomNav(currentIndex: 0),
         body: AppErrorView(
           message: _error!,
           onRetry: () {
@@ -162,27 +180,38 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         titleSpacing: AppSpacing.lg,
-        title: Row(
-          children: [
-            const Icon(Icons.location_on_rounded,
-                color: AppColors.primary, size: 22),
-            const SizedBox(width: AppSpacing.sm),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
+        title: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _changeLocation,
+          child: Row(
+            children: [
+              const Icon(Icons.location_on_rounded,
+                  color: AppColors.primary, size: 22),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(LocationConfig.city, style: AppText.title),
-                    const Icon(Icons.keyboard_arrow_down_rounded,
-                        color: AppColors.ink700, size: 20),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(LocationService.city,
+                              style: AppText.title,
+                              overflow: TextOverflow.ellipsis),
+                        ),
+                        const Icon(Icons.keyboard_arrow_down_rounded,
+                            color: AppColors.ink700, size: 20),
+                      ],
+                    ),
+                    Text('${LocationService.area}, ${LocationService.pincode}',
+                        style: AppText.caption,
+                        overflow: TextOverflow.ellipsis),
                   ],
                 ),
-                Text('${LocationConfig.area}, ${LocationConfig.pincode}',
-                    style: AppText.caption),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
         actions: [
           GestureDetector(

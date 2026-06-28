@@ -1,6 +1,6 @@
-import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../models/cart_models.dart';
+import 'location_service.dart';
 
 class CartApiService {
   // POST /cart/validate?city=&pincode=  (auth required)
@@ -8,8 +8,8 @@ class CartApiService {
     final res = await ApiClient.instance.post(
       '/cart/validate',
       query: {
-        'city': LocationConfig.city,
-        'pincode': LocationConfig.pincode,
+        'city': LocationService.city,
+        'pincode': LocationService.pincode,
       },
       body: items.map((e) => e.toJson()).toList(),
     );

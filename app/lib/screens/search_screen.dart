@@ -7,7 +7,10 @@ import '../services/search_api_service.dart';
 import '../widgets/app_bottom_nav.dart';
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key});
+  /// Whether to focus the field on open. Disabled inside the tab shell, where
+  /// the screen is built off-stage and would otherwise steal focus.
+  final bool autofocus;
+  const SearchScreen({super.key, this.autofocus = true});
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -71,7 +74,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
             child: TextField(
               controller: _controller,
-              autofocus: true,
+              autofocus: widget.autofocus,
               textInputAction: TextInputAction.search,
               onChanged: _onChanged,
               decoration: InputDecoration(

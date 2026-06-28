@@ -6,7 +6,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'core/theme/app_theme.dart';
 import 'widgets/quickserve_logo.dart';
 import 'screens/cart_screen.dart';
-import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/menu_screen.dart';
 import 'screens/onboarding_screen.dart';
@@ -14,7 +13,9 @@ import 'screens/profile_screen.dart';
 import 'screens/bookings_screen.dart';
 import 'screens/search_screen.dart';
 import 'screens/offers_screen.dart';
+import 'screens/home_shell.dart';
 import 'services/auth_service.dart';
+import 'services/location_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,6 +25,9 @@ Future<void> main() async {
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
+
+  // Hydrate the user's selected service location before the first fetch.
+  await LocationService.load();
 
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
@@ -44,7 +48,7 @@ class MyApp extends StatelessWidget {
       routes: {
         '/onboarding': (ctx) => const OnboardingScreen(),
         '/login': (ctx) => const LoginScreen(),
-        '/home': (ctx) => const HomeScreen(),
+        '/home': (ctx) => const HomeShell(),
         '/menu': (ctx) => const MenuScreen(),
         '/cart': (ctx) => const CartScreen(),
         '/profile': (ctx) => const ProfileScreen(),

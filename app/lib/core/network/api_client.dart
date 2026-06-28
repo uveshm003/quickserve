@@ -69,6 +69,7 @@ class ApiClient {
     Map<String, String>? query,
     Object? body,
     bool auth = true,
+    bool isRetry = false,
   }) async {
     final uri = Uri.parse('$_base$path').replace(
       queryParameters: (query == null || query.isEmpty) ? null : query,
@@ -98,11 +99,55 @@ class ApiClient {
     // Centralized session handling — only for authenticated requests, so a 401
     // on the (unauthenticated) login screen never reports "Session expired".
     if (auth && (res.statusCode == 401 || res.statusCode == 403)) {
+      // Attempt a one-shot token refresh before giving up. The retried request
+      // re-reads the (now refreshed) access token at the top of _send.
+      if (!isRetry && await _tryRefresh()) {
+        return _send(method, path,
+            query: query, body: body, auth: auth, isRetry: true);
+      }
       await AuthService.clearTokens();
       throw const SessionExpiredException();
     }
 
     final decoded = res.body.isEmpty ? null : jsonDecode(res.body);
     return ApiResponse(res.statusCode, decoded);
+  }
+
+  /// Exchanges the stored refresh token for a fresh access token.
+  ///
+  /// Returns `true` and persists the new tokens on success; `false` on any
+  /// failure (no refresh token, non-200, bad shape, network error) so the
+  /// caller falls back to [SessionExpiredException] — i.e. if the backend has
+  /// no `/auth/refresh` endpoint yet, behaviour is exactly as before.
+  ///
+  /// Assumed contract (swap if the real endpoint differs):
+  ///   POST /auth/refresh { "refreshToken": "..." }
+  ///   -> 200 { "success": true, "data": { "accessToken", "refreshToken" } }
+  Future<bool> _tryRefresh() async {
+    final refreshToken = await AuthService.getRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) return false;
+    try {
+      final res = await _http.post(
+        Uri.parse('$_base/auth/refresh'),
+        headers: const {'Content-Type': 'application/json'},
+        body: jsonEncode({'refreshToken': refreshToken}),
+      );
+      if (res.statusCode != 200 || res.body.isEmpty) return false;
+      final body = jsonDecode(res.body);
+      if (body is! Map || body['success'] != true) return false;
+      final data = body['data'];
+      if (data is! Map) return false;
+      final newAccess = data['accessToken'];
+      if (newAccess is! String || newAccess.isEmpty) return false;
+      final newRefresh = data['refreshToken'];
+      await AuthService.saveTokens(
+        accessToken: newAccess,
+        refreshToken:
+            (newRefresh is String && newRefresh.isNotEmpty) ? newRefresh : refreshToken,
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 }

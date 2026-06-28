@@ -1,7 +1,7 @@
-import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_exception.dart';
 import '../services/cart_state_service.dart';
+import '../services/location_service.dart';
 
 class OrderApiService {
   // POST /orders/place  (auth required)
@@ -23,8 +23,8 @@ class OrderApiService {
     }
 
     final payload = {
-      "pincode": LocationConfig.pincode,
-      "city": LocationConfig.city,
+      "pincode": LocationService.pincode,
+      "city": LocationService.city,
       "items": summary.items.map((item) {
         return {
           "subcategoryId": subcategoryId,
