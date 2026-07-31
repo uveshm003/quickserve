@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
+import '../core/utils/error_utils.dart';
 import '../services/auth_api_service.dart';
 import '../widgets/quickserve_logo.dart';
+
+const _resendCooldownSeconds = 30;
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -18,6 +23,27 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _otpSent = false;
   bool _loading = false;
   String? _error;
+
+  Timer? _resendTimer;
+  int _resendSeconds = 0;
+
+  void _startResendCooldown() {
+    _resendTimer?.cancel();
+    setState(() => _resendSeconds = _resendCooldownSeconds);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return;
+      if (_resendSeconds <= 1) {
+        t.cancel();
+        setState(() => _resendSeconds = 0);
+      } else {
+        setState(() => _resendSeconds--);
+      }
+    });
+  }
+
+  void _clearError() {
+    if (_error != null) setState(() => _error = null);
+  }
 
   // ── Step 1: Send OTP ──────────────────────────────────────────────────────
   Future<void> _requestOtp() async {
@@ -38,9 +64,15 @@ class _LoginScreenState extends State<LoginScreen> {
         _otpSent = true;
         _loading = false;
       });
+      _startResendCooldown();
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text('Code sent to +91 $mobile')));
+      }
     } catch (e) {
       setState(() {
-        _error = e.toString();
+        _error = friendlyMessage(e);
         _loading = false;
       });
     }
@@ -70,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } catch (e) {
       setState(() {
-        _error = e.toString();
+        _error = friendlyMessage(e);
         _loading = false;
       });
     }
@@ -78,21 +110,38 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     _mobileController.dispose();
     _otpController.dispose();
     super.dispose();
   }
 
+  void _backToMobileStep() {
+    _resendTimer?.cancel();
+    setState(() {
+      _otpSent = false;
+      _otpController.clear();
+      _error = null;
+      _resendSeconds = 0;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.surface,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+    return PopScope(
+      canPop: !_otpSent,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _otpSent) _backToMobileStep();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.surface,
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+            child: AutofillGroup(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
               const SizedBox(height: AppSpacing.xxxl),
 
               // ── Brand mark ───────────────────────────────────────────────
@@ -100,10 +149,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
               const SizedBox(height: AppSpacing.xxxl),
 
-              Text(
-                _otpSent ? 'Verify your\nnumber' : 'Welcome 👋',
-                style: AppText.display,
-              ),
+              Text(_otpSent ? 'Verify your\nnumber' : 'Welcome 👋', style: AppText.display),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 _otpSent
@@ -121,12 +167,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 maxLength: 10,
                 enabled: !_otpSent,
                 style: AppText.title,
-                decoration: InputDecoration(
-                  labelText: 'Mobile number',
-                  prefixText: '+91   ',
-                  prefixStyle: AppText.title,
-                  counterText: '',
-                ),
+                autofillHints: const [AutofillHints.telephoneNumber],
+                textInputAction: TextInputAction.done,
+                onChanged: (_) => _clearError(),
+                onSubmitted: (_) => _requestOtp(),
+                decoration: InputDecoration(labelText: 'Mobile number', prefixText: '+91   ', prefixStyle: AppText.title, counterText: ''),
               ),
 
               // ── OTP field (shown after OTP is sent) ──────────────────────
@@ -138,24 +183,24 @@ class _LoginScreenState extends State<LoginScreen> {
                   maxLength: 6,
                   autofocus: true,
                   style: AppText.title.copyWith(letterSpacing: 8),
-                  decoration: const InputDecoration(
-                    labelText: 'Enter OTP',
-                    counterText: '',
-                  ),
+                  autofillHints: const [AutofillHints.oneTimeCode],
+                  textInputAction: TextInputAction.done,
+                  onChanged: (_) => _clearError(),
+                  onSubmitted: (_) => _verifyOtp(),
+                  decoration: const InputDecoration(labelText: 'Enter OTP', counterText: ''),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                TextButton(
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(0, 0),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  onPressed: () => setState(() {
-                    _otpSent = false;
-                    _otpController.clear();
-                    _error = null;
-                  }),
-                  child: const Text('Change number'),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(onPressed: _backToMobileStep, child: const Text('Change number')),
+                    _resendSeconds > 0
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                            child: Text('Resend in ${_resendSeconds}s', style: AppText.caption),
+                          )
+                        : TextButton(onPressed: _loading ? null : _requestOtp, child: const Text('Resend OTP')),
+                  ],
                 ),
               ],
 
@@ -164,21 +209,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: AppSpacing.lg),
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: AppColors.dangerSoft,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
+                  decoration: BoxDecoration(color: AppColors.dangerSoft, borderRadius: BorderRadius.circular(AppRadius.sm)),
                   child: Row(
                     children: [
-                      const Icon(Icons.error_outline,
-                          color: AppColors.danger, size: 18),
+                      const Icon(Icons.error_outline, color: AppColors.danger, size: 18),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
-                        child: Text(
-                          _error!.replaceFirst('Exception: ', ''),
-                          style: AppText.caption
-                              .copyWith(color: AppColors.danger),
-                        ),
+                        child: Text(_error!, style: AppText.caption.copyWith(color: AppColors.danger)),
                       ),
                     ],
                   ),
@@ -189,16 +226,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
               // ── Button ───────────────────────────────────────────────────
               ElevatedButton(
-                onPressed: _loading
-                    ? null
-                    : (_otpSent ? _verifyOtp : _requestOtp),
+                onPressed: _loading ? null : (_otpSent ? _verifyOtp : _requestOtp),
                 child: _loading
-                    ? const SizedBox(
-                        height: 22,
-                        width: 22,
-                        child: CircularProgressIndicator(
-                            color: Colors.white, strokeWidth: 2.4),
-                      )
+                    ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.4))
                     : Text(_otpSent ? 'Verify & continue' : 'Send OTP'),
               ),
 
@@ -210,7 +240,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: AppText.caption.copyWith(color: AppColors.ink300),
                 ),
               ),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

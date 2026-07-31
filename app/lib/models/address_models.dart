@@ -35,15 +35,8 @@ class SavedAddress {
     );
   }
 
-  SavedAddress copyWith({bool? isDefault}) => SavedAddress(
-        id: id,
-        label: label,
-        line1: line1,
-        area: area,
-        city: city,
-        pincode: pincode,
-        isDefault: isDefault ?? this.isDefault,
-      );
+  SavedAddress copyWith({bool? isDefault}) =>
+      SavedAddress(id: id, label: label, line1: line1, area: area, city: city, pincode: pincode, isDefault: isDefault ?? this.isDefault);
 
   String get fullAddress => '$line1, $area, $city $pincode';
 }

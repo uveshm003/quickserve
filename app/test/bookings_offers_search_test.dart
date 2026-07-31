@@ -66,10 +66,7 @@ void main() {
     test('matches by name, case-insensitive', () async {
       final results = await SearchApiService.search('AC');
       expect(results, isNotEmpty);
-      expect(
-        results.every((o) => o.name.toLowerCase().contains('ac')),
-        isTrue,
-      );
+      expect(results.every((o) => o.name.toLowerCase().contains('ac')), isTrue);
     });
 
     test('no match returns empty', () async {

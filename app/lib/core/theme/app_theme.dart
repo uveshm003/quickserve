@@ -51,6 +51,7 @@ class AppColors {
   static const Color warning = Color(0xFFE0930B);
   static const Color error = Color(0xFFC53B33);
   static const Color info = Color(0xFF2C72B8);
+  static const Color infoSoft = Color(0xFFE7F0FA);
   static const Color errorSoft = Color(0xFFFBEAE9);
 
   // ── Semantic aliases (used across screens) ──
@@ -105,21 +106,11 @@ class AppShadows {
   AppShadows._();
 
   /// Soft warm card lift.
-  static List<BoxShadow> get card => [
-        BoxShadow(
-          color: const Color(0xFF14281F).withValues(alpha: 0.06),
-          blurRadius: 16,
-          offset: const Offset(0, 6),
-        ),
-      ];
+  static List<BoxShadow> get card => [BoxShadow(color: const Color(0xFF14281F).withValues(alpha: 0.06), blurRadius: 16, offset: const Offset(0, 6))];
 
   static List<BoxShadow> get raised => [
-        BoxShadow(
-          color: const Color(0xFF0D100F).withValues(alpha: 0.14),
-          blurRadius: 40,
-          offset: const Offset(0, -16),
-        ),
-      ];
+    BoxShadow(color: const Color(0xFF0D100F).withValues(alpha: 0.14), blurRadius: 40, offset: const Offset(0, -16)),
+  ];
 }
 
 /// Text styles. Plus Jakarta Sans for display/headings, Inter for body,
@@ -129,47 +120,26 @@ class AppShadows {
 class AppText {
   AppText._();
 
-  static TextStyle _display(double size, FontWeight w,
-          {Color color = AppColors.ink, double spacing = -0.02, double? height}) =>
-      GoogleFonts.plusJakartaSans(
-        fontSize: size,
-        fontWeight: w,
-        color: color,
-        letterSpacing: size * spacing,
-        height: height,
-      );
+  static TextStyle _display(double size, FontWeight w, {Color color = AppColors.ink, double spacing = -0.02, double? height}) =>
+      GoogleFonts.plusJakartaSans(fontSize: size, fontWeight: w, color: color, letterSpacing: size * spacing, height: height);
 
-  static TextStyle _body(double size, FontWeight w,
-          {Color color = AppColors.ink, double? height}) =>
-      GoogleFonts.inter(
-        fontSize: size,
-        fontWeight: w,
-        color: color,
-        height: height,
-      );
+  static TextStyle _body(double size, FontWeight w, {Color color = AppColors.ink, double? height}) =>
+      GoogleFonts.inter(fontSize: size, fontWeight: w, color: color, height: height);
 
-  static final TextStyle display =
-      _display(34, FontWeight.w800, height: 1.05);
+  static final TextStyle display = _display(34, FontWeight.w800, height: 1.05);
   static final TextStyle h1 = _display(24, FontWeight.w800, height: 1.1);
   static final TextStyle h2 = _display(18, FontWeight.w700, height: 1.2);
   static final TextStyle title = _display(15, FontWeight.w700, height: 1.3);
 
-  static final TextStyle body =
-      _body(14, FontWeight.w400, color: AppColors.ink, height: 1.45);
-  static final TextStyle bodyMuted =
-      _body(14, FontWeight.w400, color: AppColors.slate, height: 1.45);
-  static final TextStyle caption =
-      _body(12, FontWeight.w500, color: AppColors.slate, height: 1.35);
-  static final TextStyle eyebrow = _body(11, FontWeight.w700,
-          color: AppColors.pine600, height: 1.2)
-      .copyWith(letterSpacing: 0.7);
+  static final TextStyle body = _body(14, FontWeight.w400, color: AppColors.ink, height: 1.45);
+  static final TextStyle bodyMuted = _body(14, FontWeight.w400, color: AppColors.slate, height: 1.45);
+  static final TextStyle caption = _body(12, FontWeight.w500, color: AppColors.slate, height: 1.35);
+  static final TextStyle eyebrow = _body(11, FontWeight.w700, color: AppColors.pine600, height: 1.2).copyWith(letterSpacing: 0.7);
 
-  static final TextStyle button =
-      GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600);
+  static final TextStyle button = GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600);
 
   /// Monospace figures — prices, ratings, ETAs.
-  static TextStyle mono(double size,
-          {FontWeight w = FontWeight.w600, Color color = AppColors.ink}) =>
+  static TextStyle mono(double size, {FontWeight w = FontWeight.w600, Color color = AppColors.ink}) =>
       GoogleFonts.jetBrainsMono(fontSize: size, fontWeight: w, color: color);
 }
 
@@ -221,9 +191,7 @@ ThemeData buildAppTheme() {
         elevation: 0,
         minimumSize: const Size.fromHeight(52),
         textStyle: AppText.button,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
       ),
     ),
     // Tertiary → warm-white with pine outline.
@@ -234,16 +202,11 @@ ThemeData buildAppTheme() {
         side: const BorderSide(color: AppColors.pine300, width: 1.5),
         minimumSize: const Size.fromHeight(52),
         textStyle: AppText.button,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        foregroundColor: AppColors.pine600,
-        textStyle: AppText.button,
-      ),
+      style: TextButton.styleFrom(foregroundColor: AppColors.pine600, textStyle: AppText.button),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -251,11 +214,12 @@ ThemeData buildAppTheme() {
       hintStyle: AppText.bodyMuted,
       labelStyle: AppText.bodyMuted,
       floatingLabelStyle: AppText.caption.copyWith(color: AppColors.pine600),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.lg,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.lg),
       enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderSide: const BorderSide(color: AppColors.stone, width: 1),
+      ),
+      disabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
         borderSide: const BorderSide(color: AppColors.stone, width: 1),
       ),
@@ -283,50 +247,30 @@ ThemeData buildAppTheme() {
       ),
     ),
     radioTheme: RadioThemeData(
-      fillColor: WidgetStateProperty.resolveWith((states) =>
-          states.contains(WidgetState.selected)
-              ? AppColors.pine500
-              : AppColors.slate),
+      fillColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? AppColors.pine500 : AppColors.slate),
     ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((states) =>
-          states.contains(WidgetState.selected)
-              ? Colors.white
-              : AppColors.warmWhite),
-      trackColor: WidgetStateProperty.resolveWith((states) =>
-          states.contains(WidgetState.selected)
-              ? AppColors.pine500
-              : AppColors.stone),
-      trackOutlineColor:
-          WidgetStateProperty.all(Colors.transparent),
+      thumbColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? Colors.white : AppColors.warmWhite),
+      trackColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? AppColors.pine500 : AppColors.stone),
+      trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
-    dividerTheme: const DividerThemeData(
-      color: AppColors.stone,
-      thickness: 1,
-      space: 1,
-    ),
+    dividerTheme: const DividerThemeData(color: AppColors.stone, thickness: 1, space: 1),
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: AppColors.pine50,
       labelStyle: AppText.caption.copyWith(color: AppColors.pine700),
       side: const BorderSide(color: AppColors.pine200, width: 1.5),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: AppColors.warmWhite,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl))),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.ink,
       contentTextStyle: AppText.body.copyWith(color: Colors.white),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
     ),
   );
 }

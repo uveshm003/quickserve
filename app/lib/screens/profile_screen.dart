@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/network/api_exception.dart';
 import '../core/theme/app_theme.dart';
+import '../core/utils/error_utils.dart';
 import '../models/profile_models.dart';
 import '../services/auth_service.dart';
 import '../services/profile_api_service.dart';
@@ -48,7 +49,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e is ApiException ? e.message : e.toString();
+        _error = friendlyMessage(e);
         _loading = false;
       });
     }
@@ -61,14 +62,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: const Text('Log out?'),
         content: const Text('You will need to sign in again to book services.'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text('Log out',
-                style: AppText.title.copyWith(color: AppColors.danger)),
+            child: Text('Log out', style: AppText.title.copyWith(color: AppColors.danger)),
           ),
         ],
       ),
@@ -87,8 +84,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: _loading
           ? const AppLoader()
           : _error != null
-              ? AppErrorView(message: _error!, onRetry: _load)
-              : _buildContent(_profile!),
+          ? AppErrorView(message: _error!, onRetry: _load)
+          : _buildContent(_profile!),
     );
   }
 
@@ -117,27 +114,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _ActionTile(
           icon: Icons.location_on_rounded,
           label: 'Saved Addresses',
-          onTap: () => Navigator.push(context,
-              MaterialPageRoute(builder: (_) => const SavedAddressesScreen())),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SavedAddressesScreen())),
         ),
         _ActionTile(
           icon: Icons.payment_rounded,
           label: 'Payment Methods',
-          onTap: () => Navigator.push(context,
-              MaterialPageRoute(builder: (_) => const PaymentMethodsScreen())),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PaymentMethodsScreen())),
         ),
         _ActionTile(
           icon: Icons.help_outline_rounded,
           label: 'Help & Support',
-          onTap: () => Navigator.push(context,
-              MaterialPageRoute(builder: (_) => const HelpSupportScreen())),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpSupportScreen())),
         ),
         const SizedBox(height: AppSpacing.xl),
         OutlinedButton.icon(
           onPressed: _logout,
           icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
-          label: Text('Log out',
-              style: AppText.button.copyWith(color: AppColors.danger)),
+          label: Text('Log out', style: AppText.button.copyWith(color: AppColors.danger)),
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.danger,
             side: const BorderSide(color: AppColors.danger, width: 1.5),
@@ -154,32 +147,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
           width: 64,
           height: 64,
           alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: AppColors.pine50,
-            shape: BoxShape.circle,
-          ),
-          child: Text(p.initials,
-              style: AppText.h2.copyWith(color: AppColors.pine600)),
+          decoration: const BoxDecoration(color: AppColors.pine50, shape: BoxShape.circle),
+          child: Text(p.initials, style: AppText.h2.copyWith(color: AppColors.pine600)),
         ),
         const SizedBox(width: AppSpacing.lg),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(p.name.isEmpty ? 'QuickServe user' : p.name,
-                  style: AppText.h1),
+              Text(p.name.isEmpty ? 'QuickServe user' : p.name, style: AppText.h1),
               const SizedBox(height: AppSpacing.xs),
               Row(
                 children: [
                   Flexible(
-                    child: Text(p.mobileNumber,
-                        style: AppText.bodyMuted,
-                        overflow: TextOverflow.ellipsis),
+                    child: Text(p.mobileNumber, style: AppText.bodyMuted, overflow: TextOverflow.ellipsis),
                   ),
                   if (p.mobileVerified) ...[
                     const SizedBox(width: AppSpacing.sm),
-                    const Icon(Icons.verified_rounded,
-                        size: 16, color: AppColors.pine500),
+                    const Icon(Icons.verified_rounded, size: 16, color: AppColors.pine500),
                   ],
                 ],
               ),
@@ -199,11 +184,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       child: Column(
         children: [
-          _infoRow(Icons.email_outlined, 'Email',
-              p.email.isEmpty ? 'Not added' : p.email),
+          _infoRow(Icons.email_outlined, 'Email', p.email.isEmpty ? 'Not added' : p.email),
           const Divider(height: 1),
-          _infoRow(Icons.event_available_outlined, 'Member since',
-              _formatMemberSince(p.memberSince)),
+          _infoRow(Icons.event_available_outlined, 'Member since', _formatMemberSince(p.memberSince)),
         ],
       ),
     );
@@ -211,8 +194,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _infoRow(IconData icon, String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
       child: Row(
         children: [
           Icon(icon, size: 20, color: AppColors.slate),
@@ -222,10 +204,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // Expanded (not Spacer + Flexible): give the value ALL remaining
           // width so a normal email shows in full instead of ellipsizing.
           Expanded(
-            child: Text(value,
-                textAlign: TextAlign.right,
-                style: AppText.body,
-                overflow: TextOverflow.ellipsis),
+            child: Text(value, textAlign: TextAlign.right, style: AppText.body, overflow: TextOverflow.ellipsis),
           ),
         ],
       ),
@@ -236,10 +215,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _formatMemberSince(String iso) {
     final d = DateTime.tryParse(iso);
     if (d == null) return '—';
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return '${months[d.month - 1]} ${d.year}';
   }
 }
@@ -249,11 +225,7 @@ class _ActionTile extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  const _ActionTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
+  const _ActionTile({required this.icon, required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

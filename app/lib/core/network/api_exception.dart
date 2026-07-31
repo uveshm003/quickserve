@@ -18,7 +18,5 @@ class ApiException implements Exception {
 /// Thrown on a missing token or a 401/403 from an authenticated request.
 /// The token store is cleared before this is thrown (see [ApiClient]).
 class SessionExpiredException extends ApiException {
-  const SessionExpiredException([
-    String message = 'Session expired. Please login again.',
-  ]) : super(message, 401);
+  const SessionExpiredException([String message = 'Session expired. Please login again.']) : super(message, 401);
 }

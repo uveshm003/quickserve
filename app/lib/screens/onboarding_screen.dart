@@ -8,31 +8,24 @@ class _OnboardPage {
   final IconData icon;
   final String title;
   final String subtitle;
-  const _OnboardPage({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
+  const _OnboardPage({required this.icon, required this.title, required this.subtitle});
 }
 
 const _pages = <_OnboardPage>[
   _OnboardPage(
     icon: Icons.cleaning_services_rounded,
     title: 'Home services,\non demand',
-    subtitle:
-        'Cleaning, repairs, salon at home and more — trusted professionals a few taps away.',
+    subtitle: 'Cleaning, repairs, salon at home and more — trusted professionals a few taps away.',
   ),
   _OnboardPage(
     icon: Icons.verified_user_rounded,
     title: 'Vetted, rated\nprofessionals',
-    subtitle:
-        'Every expert is background-checked and rated by real customers in your area.',
+    subtitle: 'Every expert is background-checked and rated by real customers in your area.',
   ),
   _OnboardPage(
     icon: Icons.event_available_rounded,
     title: 'Book in seconds,\npay securely',
-    subtitle:
-        'Pick a slot that suits you and pay safely in-app. No haggling, no surprises.',
+    subtitle: 'Pick a slot that suits you and pay safely in-app. No haggling, no surprises.',
   ),
 ];
 
@@ -50,7 +43,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool get _isLast => _index == _pages.length - 1;
 
   Future<void> _finish() async {
-    await AuthService.markOnboardingSeen();
+    try {
+      await AuthService.markOnboardingSeen();
+    } catch (_) {
+      // Best-effort — a storage write failure shouldn't strand the user on
+      // onboarding; worst case they see it again next launch.
+    }
     if (!mounted) return;
     Navigator.pushReplacementNamed(context, '/login');
   }
@@ -59,10 +57,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (_isLast) {
       _finish();
     } else {
-      _controller.nextPage(
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic,
-      );
+      _controller.nextPage(duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
     }
   }
 
@@ -81,20 +76,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           children: [
             // ── Top bar: brand + skip ─────────────────────────────────────
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xxl,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                0,
-              ),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.lg, AppSpacing.lg, 0),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const QuickServeWordmark(markSize: 24),
-                  TextButton(
-                    onPressed: _finish,
-                    child: const Text('Skip'),
-                  ),
+                  TextButton(onPressed: _finish, child: const Text('Skip')),
                 ],
               ),
             ),
@@ -130,10 +117,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             // ── CTA ───────────────────────────────────────────────────────
             Padding(
               padding: const EdgeInsets.all(AppSpacing.xxl),
-              child: ElevatedButton(
-                onPressed: _next,
-                child: Text(_isLast ? 'Get started' : 'Next'),
-              ),
+              child: ElevatedButton(onPressed: _next, child: Text(_isLast ? 'Get started' : 'Next')),
             ),
           ],
         ),
@@ -160,11 +144,7 @@ class _OnboardPageView extends StatelessWidget {
               height: 220,
               width: 220,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [AppColors.pine100, AppColors.sand],
-                ),
+                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.pine100, AppColors.sand]),
                 borderRadius: BorderRadius.circular(AppRadius.xl),
                 border: Border.all(color: AppColors.pine200),
               ),

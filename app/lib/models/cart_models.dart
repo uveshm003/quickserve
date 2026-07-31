@@ -5,13 +5,7 @@ class CartItem {
   final String extraId;
   int quantity;
 
-  CartItem({
-    required this.offeringId,
-    required this.offeringName,
-    required this.offeringExtraLabel,
-    required this.extraId,
-    required this.quantity,
-  });
+  CartItem({required this.offeringId, required this.offeringName, required this.offeringExtraLabel, required this.extraId, required this.quantity});
 
   Map<String, dynamic> toJson() {
     return {
@@ -47,14 +41,11 @@ class ValidatedCartItem {
     required this.finalPrice,
   });
 
-  factory ValidatedCartItem.fromJson(
-      Map<String, dynamic> json,
-      ) {
+  factory ValidatedCartItem.fromJson(Map<String, dynamic> json) {
     return ValidatedCartItem(
       offeringId: json['offeringId'] ?? '',
       offeringName: json['offeringName'] ?? '',
-      offeringExtraLabel:
-      json['offeringExtraLabel'] ?? '',
+      offeringExtraLabel: json['offeringExtraLabel'] ?? '',
       extraId: json['extraId'] ?? '',
       quantity: json['quantity'] ?? 0,
       unitPrice: json['unitPrice'] ?? 0,
@@ -71,22 +62,11 @@ class CartSummary {
   final int totalTax;
   final int finalAmount;
 
-  CartSummary({
-    required this.items,
-    required this.itemTotal,
-    required this.totalTax,
-    required this.finalAmount,
-  });
+  CartSummary({required this.items, required this.itemTotal, required this.totalTax, required this.finalAmount});
 
-  factory CartSummary.fromJson(
-      Map<String, dynamic> json,
-      ) {
+  factory CartSummary.fromJson(Map<String, dynamic> json) {
     return CartSummary(
-      items: (json['items'] as List? ?? [])
-          .map(
-            (e) => ValidatedCartItem.fromJson(e),
-      )
-          .toList(),
+      items: (json['items'] as List? ?? []).map((e) => ValidatedCartItem.fromJson(e)).toList(),
       itemTotal: json['itemTotal'] ?? 0,
       totalTax: json['totalTax'] ?? 0,
       finalAmount: json['finalAmount'] ?? 0,

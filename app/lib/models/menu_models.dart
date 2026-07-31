@@ -2,17 +2,12 @@ class MenuResponse {
   final String subcategoryId;
   final List<MenuOffering> offerings;
 
-  MenuResponse({
-    required this.subcategoryId,
-    required this.offerings,
-  });
+  MenuResponse({required this.subcategoryId, required this.offerings});
 
   factory MenuResponse.fromJson(Map<String, dynamic> json) {
     return MenuResponse(
       subcategoryId: json['subcategoryId'] ?? '',
-      offerings: (json['offerings'] as List? ?? [])
-          .map((e) => MenuOffering.fromJson(e))
-          .toList(),
+      offerings: (json['offerings'] as List? ?? []).map((e) => MenuOffering.fromJson(e)).toList(),
     );
   }
 }
@@ -49,14 +44,8 @@ class MenuOffering {
       rating: (json['rating'] as num?)?.toDouble() ?? 0,
       bookingCount: (json['bookingCount'] as num?)?.toInt() ?? 0,
       bookingLabel: json['bookingLabel'] ?? '',
-      extras: (json['extras'] as List? ?? [])
-          .map((e) => ExtraOption.fromJson(e))
-          .toList(),
-      offeringContent: OfferingContent.fromJson(
-        json['offeringContent'] ?? {
-          'sections': [],
-        },
-      ),
+      extras: (json['extras'] as List? ?? []).map((e) => ExtraOption.fromJson(e)).toList(),
+      offeringContent: OfferingContent.fromJson(json['offeringContent'] ?? {'sections': []}),
     );
   }
 }
@@ -67,12 +56,7 @@ class ExtraOption {
   final int price;
   final int duration;
 
-  ExtraOption({
-    required this.label,
-    required this.priceId,
-    required this.price,
-    required this.duration,
-  });
+  ExtraOption({required this.label, required this.priceId, required this.price, required this.duration});
 
   factory ExtraOption.fromJson(Map<String, dynamic> json) {
     return ExtraOption(
@@ -87,16 +71,10 @@ class ExtraOption {
 class OfferingContent {
   final List<ContentSection> sections;
 
-  OfferingContent({
-    required this.sections,
-  });
+  OfferingContent({required this.sections});
 
   factory OfferingContent.fromJson(Map<String, dynamic> json) {
-    return OfferingContent(
-      sections: (json['sections'] as List? ?? [])
-          .map((e) => ContentSection.fromJson(e))
-          .toList(),
-    );
+    return OfferingContent(sections: (json['sections'] as List? ?? []).map((e) => ContentSection.fromJson(e)).toList());
   }
 }
 
@@ -106,19 +84,9 @@ class ContentSection {
   final dynamic items;
   final String? disclaimer;
 
-  ContentSection({
-    required this.type,
-    required this.title,
-    required this.items,
-    this.disclaimer,
-  });
+  ContentSection({required this.type, required this.title, required this.items, this.disclaimer});
 
   factory ContentSection.fromJson(Map<String, dynamic> json) {
-    return ContentSection(
-      type: json['type'] ?? '',
-      title: json['title'] ?? '',
-      items: json['items'],
-      disclaimer: json['disclaimer'],
-    );
+    return ContentSection(type: json['type'] ?? '', title: json['title'] ?? '', items: json['items'], disclaimer: json['disclaimer']);
   }
 }

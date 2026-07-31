@@ -70,8 +70,7 @@ class _SearchScreenState extends State<SearchScreen> {
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(64),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
             child: TextField(
               controller: _controller,
               autofocus: widget.autofocus,
@@ -101,17 +100,13 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _buildBody() {
     if (_query.isEmpty) {
-      return _hint(Icons.search_rounded, 'Find a service',
-          'Try "cleaning", "AC", or "plumbing".');
+      return _hint(Icons.search_rounded, 'Find a service', 'Try "cleaning", "AC", or "plumbing".');
     }
     if (_searching) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.pine500),
-      );
+      return const Center(child: CircularProgressIndicator(color: AppColors.pine500));
     }
     if (_results.isEmpty) {
-      return _hint(Icons.search_off_rounded, 'No results',
-          'Nothing matched "$_query". Try a different term.');
+      return _hint(Icons.search_off_rounded, 'No results', 'Nothing matched "$_query". Try a different term.');
     }
     return ListView.separated(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -132,8 +127,7 @@ class _SearchScreenState extends State<SearchScreen> {
             const SizedBox(height: AppSpacing.md),
             Text(title, style: AppText.h2),
             const SizedBox(height: AppSpacing.sm),
-            Text(subtitle,
-                textAlign: TextAlign.center, style: AppText.bodyMuted),
+            Text(subtitle, textAlign: TextAlign.center, style: AppText.bodyMuted),
           ],
         ),
       ),
@@ -151,20 +145,17 @@ class _ResultRow extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: const CircleAvatar(
         backgroundColor: AppColors.pine50,
-        child: Icon(Icons.home_repair_service_rounded,
-            color: AppColors.pine600, size: 20),
+        child: Icon(Icons.home_repair_service_rounded, color: AppColors.pine600, size: 20),
       ),
       title: Text(offering.name, style: AppText.title),
       subtitle: Row(
         children: [
           const Icon(Icons.star_rounded, color: AppColors.star, size: 14),
           const SizedBox(width: 2),
-          Text('${offering.rating}  ·  ₹${offering.displayPrice}',
-              style: AppText.caption),
+          Text('${offering.rating}  ·  ₹${offering.displayPrice}', style: AppText.caption),
         ],
       ),
-      trailing:
-          const Icon(Icons.chevron_right_rounded, color: AppColors.slate),
+      trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.slate),
       // MOCK: the canned catalog uses placeholder subcategoryIds that the real
       // /menu endpoint won't recognise, so navigating there now would dead-end
       // in an error. Once the real search endpoint lands (returning real
@@ -174,8 +165,7 @@ class _ResultRow extends StatelessWidget {
       onTap: () {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(
-              SnackBar(content: Text('${offering.name} — opening soon')));
+          ..showSnackBar(SnackBar(content: Text('${offering.name} — opening soon')));
       },
     );
   }

@@ -13,8 +13,7 @@ class PaymentApiService {
       throw ApiException('Unable to fetch payment options', res.statusCode);
     }
 
-    final options =
-        (res.body is Map ? res.body['options'] as List? : null) ?? [];
+    final options = (res.body is Map ? res.body['options'] as List? : null) ?? [];
     return options.map((e) => PaymentOption.fromJson(e)).toList();
   }
 }

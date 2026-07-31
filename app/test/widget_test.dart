@@ -20,8 +20,7 @@ Future<void> _pumpPastLoad(WidgetTester tester, Widget screen) async {
 }
 
 void main() {
-  testWidgets('ProfileScreen: renders mock profile + bottom nav',
-      (tester) async {
+  testWidgets('ProfileScreen: renders mock profile + bottom nav', (tester) async {
     await _pumpPastLoad(tester, const ProfileScreen());
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('Aarav Sharma'), findsOneWidget);
@@ -30,8 +29,7 @@ void main() {
     expect(find.text('Log out'), findsOneWidget);
   });
 
-  testWidgets('BookingsScreen: renders bookings with status chips',
-      (tester) async {
+  testWidgets('BookingsScreen: renders bookings with status chips', (tester) async {
     await _pumpPastLoad(tester, const BookingsScreen());
     expect(find.text('Deep Home Cleaning'), findsOneWidget);
     expect(find.text('Completed'), findsOneWidget);
@@ -45,8 +43,7 @@ void main() {
     expect(find.byType(AppBottomNav), findsOneWidget);
   });
 
-  testWidgets('SearchScreen: shows initial hint, then results as you type',
-      (tester) async {
+  testWidgets('SearchScreen: shows initial hint, then results as you type', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: SearchScreen()));
     // Initial state: prompt, no query yet.
     expect(find.text('Find a service'), findsOneWidget);
@@ -57,19 +54,20 @@ void main() {
     expect(find.text('AC Service & Repair'), findsOneWidget);
   });
 
-  testWidgets('AppBottomNav: tapping a wired tab navigates to its route',
-      (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      initialRoute: '/start',
-      routes: {
-        // Stand-in "home" hosting the nav; isolated from real screens/network.
-        '/start': (_) => const Scaffold(
-              body: Center(child: Text('START')),
-              bottomNavigationBar: AppBottomNav(currentIndex: 0),
-            ),
-        '/offers': (_) => const Scaffold(body: Center(child: Text('OFFERS PAGE'))),
-      },
-    ));
+  testWidgets('AppBottomNav: tapping a wired tab navigates to its route', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        initialRoute: '/start',
+        routes: {
+          // Stand-in "home" hosting the nav; isolated from real screens/network.
+          '/start': (_) => const Scaffold(
+            body: Center(child: Text('START')),
+            bottomNavigationBar: AppBottomNav(currentIndex: 0),
+          ),
+          '/offers': (_) => const Scaffold(body: Center(child: Text('OFFERS PAGE'))),
+        },
+      ),
+    );
 
     expect(find.text('START'), findsOneWidget);
 
@@ -81,18 +79,19 @@ void main() {
     expect(find.text('START'), findsNothing); // pushReplacementNamed swapped it
   });
 
-  testWidgets('AppBottomNav: inside ShellScope, tap calls onSelect (no route)',
-      (tester) async {
+  testWidgets('AppBottomNav: inside ShellScope, tap calls onSelect (no route)', (tester) async {
     int? selected;
-    await tester.pumpWidget(MaterialApp(
-      home: ShellScope(
-        onSelect: (i) => selected = i,
-        child: const Scaffold(
-          body: Center(child: Text('SHELL')),
-          bottomNavigationBar: AppBottomNav(currentIndex: 0),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ShellScope(
+          onSelect: (i) => selected = i,
+          child: const Scaffold(
+            body: Center(child: Text('SHELL')),
+            bottomNavigationBar: AppBottomNav(currentIndex: 0),
+          ),
         ),
       ),
-    ));
+    );
 
     await tester.tap(find.text('Offers'));
     await tester.pump();
@@ -101,8 +100,7 @@ void main() {
     expect(find.text('SHELL'), findsOneWidget); // no route change
   });
 
-  testWidgets('HomeShell: switches tabs via IndexedStack (state preserved)',
-      (tester) async {
+  testWidgets('HomeShell: switches tabs via IndexedStack (state preserved)', (tester) async {
     // Seed a token so the Home tab doesn't bounce to /login on a null token;
     // the test network stub returns 400 so Home lands on its error state.
     FlutterSecureStorage.setMockInitialValues({'access_token': 'x'});

@@ -11,14 +11,7 @@ class RazorpayResult {
   final String? walletName;
   final String? error;
 
-  const RazorpayResult({
-    required this.success,
-    this.paymentId,
-    this.orderId,
-    this.signature,
-    this.walletName,
-    this.error,
-  });
+  const RazorpayResult({required this.success, this.paymentId, this.orderId, this.signature, this.walletName, this.error});
 }
 
 /// Thin Future-based wrapper around the event-driven `razorpay_flutter` SDK.
@@ -68,10 +61,7 @@ class RazorpayService {
       'description': description,
       'order_id': ?orderId,
       'theme': {'color': '#137E5E'}, // QuickServe pine
-      'prefill': {
-        if (contact != null && contact.isNotEmpty) 'contact': contact,
-        if (email != null && email.isNotEmpty) 'email': email,
-      },
+      'prefill': {if (contact != null && contact.isNotEmpty) 'contact': contact, if (email != null && email.isNotEmpty) 'email': email},
     };
 
     try {
@@ -83,19 +73,11 @@ class RazorpayService {
   }
 
   void _onSuccess(PaymentSuccessResponse r) {
-    _complete(RazorpayResult(
-      success: true,
-      paymentId: r.paymentId,
-      orderId: r.orderId,
-      signature: r.signature,
-    ));
+    _complete(RazorpayResult(success: true, paymentId: r.paymentId, orderId: r.orderId, signature: r.signature));
   }
 
   void _onError(PaymentFailureResponse r) {
-    _complete(RazorpayResult(
-      success: false,
-      error: r.message ?? 'Payment failed (code ${r.code})',
-    ));
+    _complete(RazorpayResult(success: false, error: r.message ?? 'Payment failed (code ${r.code})'));
   }
 
   void _onExternalWallet(ExternalWalletResponse r) {

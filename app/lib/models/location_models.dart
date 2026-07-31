@@ -8,18 +8,10 @@ class ServiceableLocation {
   final String area;
   final String pincode;
 
-  const ServiceableLocation({
-    required this.city,
-    required this.area,
-    required this.pincode,
-  });
+  const ServiceableLocation({required this.city, required this.area, required this.pincode});
 
   factory ServiceableLocation.fromJson(Map<String, dynamic> json) {
-    return ServiceableLocation(
-      city: json['city'] ?? '',
-      area: json['area'] ?? '',
-      pincode: json['pincode'] ?? '',
-    );
+    return ServiceableLocation(city: json['city'] ?? '', area: json['area'] ?? '', pincode: json['pincode'] ?? '');
   }
 
   /// Stable key for comparing/selecting (pincode is the unique unit here).

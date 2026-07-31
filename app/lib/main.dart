@@ -21,17 +21,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Lock to portrait — the app is designed portrait-only.
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
 
   // Hydrate the user's selected service location before the first fetch.
   await LocationService.load();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const MyApp());
 }
 
@@ -64,13 +59,10 @@ class _SplashDecider extends StatefulWidget {
   const _SplashDecider();
 
   @override
-  State<_SplashDecider> createState() =>
-      _SplashDeciderState();
+  State<_SplashDecider> createState() => _SplashDeciderState();
 }
 
-class _SplashDeciderState
-    extends State<_SplashDecider> {
-
+class _SplashDeciderState extends State<_SplashDecider> {
   @override
   void initState() {
     super.initState();
@@ -116,18 +108,14 @@ class _SplashDeciderState
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(AppRadius.xl),
-                  border:
-                      Border.all(color: Colors.white.withValues(alpha: 0.16)),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
                 ),
-                child: const QuickServeLogo(
-                    size: 56, variant: QuickServeLogoVariant.light),
+                child: const QuickServeLogo(size: 56, variant: QuickServeLogoVariant.light),
               ),
               const SizedBox(height: AppSpacing.xl),
-              Text('QuickServe',
-                  style: AppText.h1.copyWith(color: Colors.white)),
+              Text('QuickServe', style: AppText.h1.copyWith(color: Colors.white)),
               const SizedBox(height: AppSpacing.xs),
-              Text('Your home, handled.',
-                  style: AppText.bodyMuted.copyWith(color: AppColors.pine100)),
+              Text('Your home, handled.', style: AppText.bodyMuted.copyWith(color: AppColors.pine100)),
             ],
           ),
         ),

@@ -12,13 +12,7 @@ class SavedPaymentMethod {
   final String subtitle;
   final bool isDefault;
 
-  const SavedPaymentMethod({
-    required this.id,
-    required this.type,
-    required this.title,
-    required this.subtitle,
-    this.isDefault = false,
-  });
+  const SavedPaymentMethod({required this.id, required this.type, required this.title, required this.subtitle, this.isDefault = false});
 
   factory SavedPaymentMethod.fromJson(Map<String, dynamic> json) {
     return SavedPaymentMethod(

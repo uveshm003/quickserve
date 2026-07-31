@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../core/theme/app_theme.dart';
@@ -15,27 +17,32 @@ class BannerCarousel extends StatefulWidget {
 class _BannerCarouselState extends State<BannerCarousel> {
   final PageController _controller = PageController();
   int _currentIndex = 0;
+  Timer? _autoScrollTimer;
 
   @override
   void initState() {
     super.initState();
-    // Auto-scroll every 3 seconds
-    Future.delayed(const Duration(seconds: 3), _autoScroll);
+    _scheduleAutoScroll();
+  }
+
+  // A single banner (or none) has nothing to advance to — scheduling the
+  // timer anyway would divide by zero on the next tick.
+  void _scheduleAutoScroll() {
+    _autoScrollTimer?.cancel();
+    if (widget.banners.length < 2) return;
+    _autoScrollTimer = Timer(const Duration(seconds: 3), _autoScroll);
   }
 
   void _autoScroll() {
-    if (!mounted) return;
+    if (!mounted || widget.banners.length < 2) return;
     final next = (_currentIndex + 1) % widget.banners.length;
-    _controller.animateToPage(
-      next,
-      duration: const Duration(milliseconds: 400),
-      curve: Curves.easeInOut,
-    );
-    Future.delayed(const Duration(seconds: 3), _autoScroll);
+    _controller.animateToPage(next, duration: const Duration(milliseconds: 400), curve: Curves.easeInOut);
+    _scheduleAutoScroll();
   }
 
   @override
   void dispose() {
+    _autoScrollTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -52,21 +59,19 @@ class _BannerCarouselState extends State<BannerCarousel> {
           child: PageView.builder(
             controller: _controller,
             itemCount: widget.banners.length,
-            onPageChanged: (i) => setState(() => _currentIndex = i),
+            onPageChanged: (i) {
+              setState(() => _currentIndex = i);
+              // A manual swipe shouldn't get yanked forward by a pending
+              // auto-advance a moment later — restart the timer from here.
+              _scheduleAutoScroll();
+            },
             itemBuilder: (ctx, i) {
               final banner = widget.banners[i];
+              final navArgs = {'id': banner.navigateValue, 'name': banner.title, 'type': banner.navigateType};
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 child: GestureDetector(
-                  onTap: () => Navigator.pushNamed(
-                    ctx,
-                    '/menu',
-                    arguments: {
-                      'id': banner.navigateValue,
-                      'name': banner.title,
-                      'type': banner.navigateType,
-                    },
-                  ),
+                  onTap: () => Navigator.pushNamed(ctx, '/menu', arguments: navArgs),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(AppRadius.lg),
                     child: Stack(
@@ -124,8 +129,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                                 banner.subtitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppText.caption
-                                    .copyWith(color: Colors.white70),
+                                style: AppText.caption.copyWith(color: Colors.white70),
                               ),
                             ],
                           ),
@@ -135,27 +139,16 @@ class _BannerCarouselState extends State<BannerCarousel> {
                           bottom: 16,
                           right: 12,
                           child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.saffron500,
-                          foregroundColor: AppColors.ink,
-                          elevation: 0,
-                          minimumSize: Size.zero,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 18, vertical: 11),
-                          textStyle: const TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.w700),
-                          shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.pill)),
-                        ),
-                        onPressed: () => Navigator.pushNamed(
-                          ctx,
-                          '/menu',
-                          arguments: {
-                            'id': banner.navigateValue,
-                            'name': banner.title,
-                          },
-                        ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.saffron500,
+                              foregroundColor: AppColors.ink,
+                              elevation: 0,
+                              minimumSize: Size.zero,
+                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                              textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
+                            ),
+                            onPressed: () => Navigator.pushNamed(ctx, '/menu', arguments: navArgs),
                             child: Text(banner.ctaLabel),
                           ),
                         ),
@@ -178,11 +171,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
               margin: const EdgeInsets.symmetric(horizontal: 3),
               width: _currentIndex == i ? 16 : 6,
               height: 6,
-              decoration: BoxDecoration(
-                color:
-                    _currentIndex == i ? AppColors.primary : AppColors.border,
-                borderRadius: BorderRadius.circular(3),
-              ),
+              decoration: BoxDecoration(color: _currentIndex == i ? AppColors.primary : AppColors.border, borderRadius: BorderRadius.circular(3)),
             );
           }),
         ),

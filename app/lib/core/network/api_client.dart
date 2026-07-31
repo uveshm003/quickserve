@@ -48,32 +48,13 @@ class ApiClient {
 
   static const String _base = ApiConstants.baseUrl;
 
-  Future<ApiResponse> get(
-    String path, {
-    Map<String, String>? query,
-    bool auth = true,
-  }) =>
-      _send('GET', path, query: query, auth: auth);
+  Future<ApiResponse> get(String path, {Map<String, String>? query, bool auth = true}) => _send('GET', path, query: query, auth: auth);
 
-  Future<ApiResponse> post(
-    String path, {
-    Map<String, String>? query,
-    Object? body,
-    bool auth = true,
-  }) =>
+  Future<ApiResponse> post(String path, {Map<String, String>? query, Object? body, bool auth = true}) =>
       _send('POST', path, query: query, body: body, auth: auth);
 
-  Future<ApiResponse> _send(
-    String method,
-    String path, {
-    Map<String, String>? query,
-    Object? body,
-    bool auth = true,
-    bool isRetry = false,
-  }) async {
-    final uri = Uri.parse('$_base$path').replace(
-      queryParameters: (query == null || query.isEmpty) ? null : query,
-    );
+  Future<ApiResponse> _send(String method, String path, {Map<String, String>? query, Object? body, bool auth = true, bool isRetry = false}) async {
+    final uri = Uri.parse('$_base$path').replace(queryParameters: (query == null || query.isEmpty) ? null : query);
 
     final headers = <String, String>{'Content-Type': 'application/json'};
 
@@ -90,11 +71,7 @@ class ApiClient {
 
     final res = method == 'GET'
         ? await _http.get(uri, headers: headers)
-        : await _http.post(
-            uri,
-            headers: headers,
-            body: body == null ? null : jsonEncode(body),
-          );
+        : await _http.post(uri, headers: headers, body: body == null ? null : jsonEncode(body));
 
     // Centralized session handling — only for authenticated requests, so a 401
     // on the (unauthenticated) login screen never reports "Session expired".
@@ -102,8 +79,7 @@ class ApiClient {
       // Attempt a one-shot token refresh before giving up. The retried request
       // re-reads the (now refreshed) access token at the top of _send.
       if (!isRetry && await _tryRefresh()) {
-        return _send(method, path,
-            query: query, body: body, auth: auth, isRetry: true);
+        return _send(method, path, query: query, body: body, auth: auth, isRetry: true);
       }
       await AuthService.clearTokens();
       throw const SessionExpiredException();
@@ -140,11 +116,7 @@ class ApiClient {
       final newAccess = data['accessToken'];
       if (newAccess is! String || newAccess.isEmpty) return false;
       final newRefresh = data['refreshToken'];
-      await AuthService.saveTokens(
-        accessToken: newAccess,
-        refreshToken:
-            (newRefresh is String && newRefresh.isNotEmpty) ? newRefresh : refreshToken,
-      );
+      await AuthService.saveTokens(accessToken: newAccess, refreshToken: (newRefresh is String && newRefresh.isNotEmpty) ? newRefresh : refreshToken);
       return true;
     } catch (_) {
       return false;

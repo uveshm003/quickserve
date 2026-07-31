@@ -35,11 +35,7 @@ void main() {
       expect(UserProfile.fromJson(const {'name': 'Aarav'}).initials, 'A');
     });
     test('no name -> last two mobile digits', () {
-      expect(
-        UserProfile.fromJson(const {'name': '', 'mobileNumber': '+91 99999 43210'})
-            .initials,
-        '10',
-      );
+      expect(UserProfile.fromJson(const {'name': '', 'mobileNumber': '+91 99999 43210'}).initials, '10');
     });
     test('no name, no mobile -> "?"', () {
       expect(UserProfile.fromJson(const {}).initials, '?');

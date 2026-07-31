@@ -4,11 +4,7 @@ class FaqSection extends StatelessWidget {
   final String title;
   final List<dynamic> items;
 
-  const FaqSection({
-    super.key,
-    required this.title,
-    required this.items,
-  });
+  const FaqSection({super.key, required this.title, required this.items});
 
   @override
   Widget build(BuildContext context) {
@@ -18,33 +14,14 @@ class FaqSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
 
             ...items.map(
-                  (faq) => ExpansionTile(
+              (faq) => ExpansionTile(
                 tilePadding: EdgeInsets.zero,
-                title: Text(
-                  faq['question'] ?? '',
-                ),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      left: 16,
-                      right: 16,
-                      bottom: 12,
-                    ),
-                    child: Text(
-                      faq['answer'] ?? '',
-                    ),
-                  ),
-                ],
+                title: Text(faq['question'] ?? ''),
+                children: [Padding(padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12), child: Text(faq['answer'] ?? ''))],
               ),
             ),
           ],

@@ -13,8 +13,7 @@ void main() {
 
   group('ServiceableLocation', () {
     test('fromJson + key', () {
-      final l = ServiceableLocation.fromJson(
-          const {'city': 'Pune', 'area': 'Kothrud', 'pincode': '411038'});
+      final l = ServiceableLocation.fromJson(const {'city': 'Pune', 'area': 'Kothrud', 'pincode': '411038'});
       expect(l.city, 'Pune');
       expect(l.key, 'Pune|Kothrud|411038');
     });
@@ -35,8 +34,7 @@ void main() {
     });
 
     test('setLocation updates the in-memory cache', () async {
-      await LocationService.setLocation(
-          city: 'Mumbai', area: 'Bandra', pincode: '400050');
+      await LocationService.setLocation(city: 'Mumbai', area: 'Bandra', pincode: '400050');
       expect(LocationService.city, 'Mumbai');
       expect(LocationService.area, 'Bandra');
       expect(LocationService.pincode, '400050');
@@ -55,20 +53,13 @@ void main() {
       expect(AddressService.all().length, 2);
       expect(AddressService.all().first.isDefault, isTrue);
 
-      AddressService.add(
-        label: 'Other',
-        line1: '5 Lake View',
-        area: 'Indiranagar',
-        city: 'Bangalore',
-        pincode: '560038',
-      );
+      AddressService.add(label: 'Other', line1: '5 Lake View', area: 'Indiranagar', city: 'Bangalore', pincode: '560038');
       expect(AddressService.all().length, 3);
       final added = AddressService.all().last;
       expect(added.isDefault, isFalse); // not default when others exist
 
       AddressService.setDefault(added.id);
-      expect(AddressService.all().firstWhere((a) => a.id == added.id).isDefault,
-          isTrue);
+      expect(AddressService.all().firstWhere((a) => a.id == added.id).isDefault, isTrue);
       expect(AddressService.all().where((a) => a.isDefault).length, 1);
 
       // Removing the default reassigns a default to a remaining address.

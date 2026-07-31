@@ -11,8 +11,7 @@ class ShellScope extends InheritedWidget {
 
   const ShellScope({super.key, required this.onSelect, required super.child});
 
-  static ShellScope? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<ShellScope>();
+  static ShellScope? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<ShellScope>();
 
   @override
   bool updateShouldNotify(ShellScope oldWidget) => false;
@@ -35,13 +34,7 @@ class AppBottomNav extends StatelessWidget {
   ];
 
   /// Tab index → named route for the tabs that have a real screen.
-  static const _routes = <int, String>{
-    0: '/home',
-    1: '/bookings',
-    2: '/search',
-    3: '/offers',
-    4: '/profile',
-  };
+  static const _routes = <int, String>{0: '/home', 1: '/bookings', 2: '/search', 3: '/offers', 4: '/profile'};
 
   @override
   Widget build(BuildContext context) {
@@ -76,16 +69,12 @@ class AppBottomNav extends StatelessWidget {
                     }
                     ScaffoldMessenger.of(context)
                       ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        SnackBar(content: Text('$label — coming soon')),
-                      );
+                      ..showSnackBar(SnackBar(content: Text('$label — coming soon')));
                   },
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(icon,
-                          size: 23,
-                          color: active ? AppColors.pine600 : AppColors.slate),
+                      Icon(icon, size: 23, color: active ? AppColors.pine600 : AppColors.slate),
                       const SizedBox(height: 4),
                       Text(
                         label,

@@ -15,14 +15,12 @@ class SectionRow extends StatelessWidget {
       children: [
         // ── Section header ────────────────────────────────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg, AppSpacing.xl, AppSpacing.lg, AppSpacing.xs),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.xl, AppSpacing.lg, AppSpacing.xs),
           child: Text(section.title, style: AppText.h2),
         ),
         if (section.subtitle.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
             child: Text(section.subtitle, style: AppText.bodyMuted),
           ),
 

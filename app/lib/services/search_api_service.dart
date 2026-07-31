@@ -23,10 +23,7 @@ class SearchApiService {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return const [];
 
-    return _catalog
-        .map(Offering.fromJson)
-        .where((o) => o.name.toLowerCase().contains(q))
-        .toList();
+    return _catalog.map(Offering.fromJson).where((o) => o.name.toLowerCase().contains(q)).toList();
   }
 
   static const List<Map<String, dynamic>> _catalog = [

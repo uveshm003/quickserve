@@ -8,9 +8,7 @@ class AppLoader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: CircularProgressIndicator(color: AppColors.pine500),
-    );
+    return const Center(child: CircularProgressIndicator(color: AppColors.pine500));
   }
 }
 
@@ -30,27 +28,18 @@ class AppErrorView extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              decoration: const BoxDecoration(
-                color: AppColors.dangerSoft,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.wifi_off_rounded,
-                  color: AppColors.danger, size: 36),
+              decoration: const BoxDecoration(color: AppColors.dangerSoft, shape: BoxShape.circle),
+              child: const Icon(Icons.wifi_off_rounded, color: AppColors.danger, size: 36),
             ),
             const SizedBox(height: AppSpacing.lg),
-            Text('Something went wrong',
-                textAlign: TextAlign.center, style: AppText.h2),
+            Text('Something went wrong', textAlign: TextAlign.center, style: AppText.h2),
             const SizedBox(height: AppSpacing.sm),
-            Text(message.replaceFirst('Exception: ', ''),
-                textAlign: TextAlign.center, style: AppText.bodyMuted),
+            Text(message, textAlign: TextAlign.center, style: AppText.bodyMuted),
             if (onRetry != null) ...[
               const SizedBox(height: AppSpacing.xl),
               SizedBox(
                 width: 180,
-                child: ElevatedButton(
-                  onPressed: onRetry,
-                  child: const Text('Try again'),
-                ),
+                child: ElevatedButton(onPressed: onRetry, child: const Text('Try again')),
               ),
             ],
           ],

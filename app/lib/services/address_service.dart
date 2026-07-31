@@ -19,35 +19,14 @@ class AddressService {
       pincode: '560001',
       isDefault: true,
     ),
-    const SavedAddress(
-      id: 'addr_2',
-      label: 'Work',
-      line1: 'Tech Park, Tower B',
-      area: 'Whitefield',
-      city: 'Bangalore',
-      pincode: '560066',
-    ),
+    const SavedAddress(id: 'addr_2', label: 'Work', line1: 'Tech Park, Tower B', area: 'Whitefield', city: 'Bangalore', pincode: '560066'),
   ];
 
   static List<SavedAddress> all() => List.unmodifiable(_items);
 
-  static void add({
-    required String label,
-    required String line1,
-    required String area,
-    required String city,
-    required String pincode,
-  }) {
+  static void add({required String label, required String line1, required String area, required String city, required String pincode}) {
     final makeDefault = _items.isEmpty;
-    _items.add(SavedAddress(
-      id: 'addr_${++_seq}',
-      label: label,
-      line1: line1,
-      area: area,
-      city: city,
-      pincode: pincode,
-      isDefault: makeDefault,
-    ));
+    _items.add(SavedAddress(id: 'addr_${++_seq}', label: label, line1: line1, area: area, city: city, pincode: pincode, isDefault: makeDefault));
   }
 
   static void remove(String id) {

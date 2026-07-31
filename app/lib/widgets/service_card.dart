@@ -11,14 +11,7 @@ class ServiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => Navigator.pushNamed(
-        context,
-        '/menu',
-        arguments: {
-          'id': offering.subcategoryId,
-          'name': offering.name,
-        },
-      ),
+      onTap: () => Navigator.pushNamed(context, '/menu', arguments: {'id': offering.subcategoryId, 'name': offering.name}),
       child: Container(
         width: 160,
         margin: const EdgeInsets.only(right: AppSpacing.md),
@@ -33,8 +26,7 @@ class ServiceCard extends StatelessWidget {
           children: [
             // ── Image ──────────────────────────────────────────────────────
             ClipRRect(
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(AppRadius.md)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.md)),
               child: CachedNetworkImage(
                 imageUrl: offering.imageUrl,
                 height: 110,
@@ -48,8 +40,7 @@ class ServiceCard extends StatelessWidget {
                 errorWidget: (_, __, ___) => Container(
                   height: 110,
                   color: AppColors.sand,
-                  child: const Icon(Icons.image_not_supported,
-                      color: AppColors.slate),
+                  child: const Icon(Icons.image_not_supported, color: AppColors.slate),
                 ),
               ),
             ),
@@ -60,29 +51,17 @@ class ServiceCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    offering.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.title.copyWith(fontSize: 13),
-                  ),
+                  Text(offering.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.title.copyWith(fontSize: 13)),
                   const SizedBox(height: AppSpacing.xs),
                   Row(
                     children: [
-                      const Icon(Icons.star_rounded,
-                          color: AppColors.star, size: 15),
+                      const Icon(Icons.star_rounded, color: AppColors.star, size: 15),
                       const SizedBox(width: 2),
-                      Text(
-                        '${offering.rating}  ·  ${offering.bookingLabel}',
-                        style: AppText.caption,
-                      ),
+                      Text('${offering.rating}  ·  ${offering.bookingLabel}', style: AppText.caption),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    '₹${offering.displayPrice}',
-                    style: AppText.mono(15, w: FontWeight.w600),
-                  ),
+                  Text('₹${offering.displayPrice}', style: AppText.mono(15, w: FontWeight.w600)),
                 ],
               ),
             ),

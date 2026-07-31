@@ -1,6 +1,5 @@
 class ApiConstants {
-  static const String baseUrl =
-      'https://quickserve-production-43d8.up.railway.app/api/v1';
+  static const String baseUrl = 'https://quickserve-production-2d4e.up.railway.app/api/v1';
 }
 
 /// Service location. Hardcoded for now — wire to a real location picker later.
@@ -15,6 +14,5 @@ class RazorpayConfig {
   /// Razorpay key id. Prefer the value returned by the backend's create-order
   /// response; this is the fallback. Pass it at build time without committing a
   /// secret:  flutter run --dart-define=RAZORPAY_KEY_ID=rzp_test_xxxxxxxx
-  static const String keyId =
-      String.fromEnvironment('RAZORPAY_KEY_ID', defaultValue: '');
+  static const String keyId = String.fromEnvironment('RAZORPAY_KEY_ID', defaultValue: '');
 }

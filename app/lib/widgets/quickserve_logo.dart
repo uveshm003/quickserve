@@ -23,11 +23,7 @@ class QuickServeLogo extends StatelessWidget {
   final double size; // height of the mark
   final QuickServeLogoVariant variant;
 
-  const QuickServeLogo({
-    super.key,
-    this.size = 28,
-    this.variant = QuickServeLogoVariant.primary,
-  });
+  const QuickServeLogo({super.key, this.size = 28, this.variant = QuickServeLogoVariant.primary});
 
   String get _asset {
     switch (variant) {
@@ -56,12 +52,7 @@ class QuickServeWordmark extends StatelessWidget {
   final Color textColor;
   final QuickServeLogoVariant variant;
 
-  const QuickServeWordmark({
-    super.key,
-    this.markSize = 26,
-    this.textColor = AppColors.ink,
-    this.variant = QuickServeLogoVariant.primary,
-  });
+  const QuickServeWordmark({super.key, this.markSize = 26, this.textColor = AppColors.ink, this.variant = QuickServeLogoVariant.primary});
 
   @override
   Widget build(BuildContext context) {
@@ -72,8 +63,7 @@ class QuickServeWordmark extends StatelessWidget {
         const SizedBox(width: AppSpacing.sm),
         Text(
           'QuickServe',
-          style:
-              AppText.h2.copyWith(color: textColor, fontSize: markSize * 0.72),
+          style: AppText.h2.copyWith(color: textColor, fontSize: markSize * 0.72),
         ),
       ],
     );

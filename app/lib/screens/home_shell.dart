@@ -39,13 +39,7 @@ class _HomeShellState extends State<HomeShell> {
         onSelect: _select,
         child: IndexedStack(
           index: _index,
-          children: const [
-            HomeScreen(),
-            BookingsScreen(),
-            SearchScreen(autofocus: false),
-            OffersScreen(),
-            ProfileScreen(),
-          ],
+          children: const [HomeScreen(), BookingsScreen(), SearchScreen(autofocus: false), OffersScreen(), ProfileScreen()],
         ),
       ),
     );

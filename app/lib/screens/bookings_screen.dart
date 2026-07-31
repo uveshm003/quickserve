@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../core/network/api_exception.dart';
 import '../core/theme/app_theme.dart';
+import '../core/utils/error_utils.dart';
+import '../core/utils/format_utils.dart';
 import '../models/booking_models.dart';
 import '../services/booking_api_service.dart';
 import '../widgets/app_bottom_nav.dart';
@@ -44,7 +46,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e is ApiException ? e.message : e.toString();
+        _error = friendlyMessage(e);
         _loading = false;
       });
     }
@@ -58,20 +60,19 @@ class _BookingsScreenState extends State<BookingsScreen> {
       body: _loading
           ? const AppLoader()
           : _error != null
-              ? AppErrorView(message: _error!, onRetry: _load)
-              : _bookings.isEmpty
-                  ? _empty()
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      color: AppColors.pine500,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        itemCount: _bookings.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(height: AppSpacing.md),
-                        itemBuilder: (_, i) => _BookingCard(_bookings[i]),
-                      ),
-                    ),
+          ? AppErrorView(message: _error!, onRetry: _load)
+          : _bookings.isEmpty
+          ? _empty()
+          : RefreshIndicator(
+              onRefresh: _load,
+              color: AppColors.pine500,
+              child: ListView.separated(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                itemCount: _bookings.length,
+                separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+                itemBuilder: (_, i) => _BookingCard(_bookings[i]),
+              ),
+            ),
     );
   }
 
@@ -84,18 +85,25 @@ class _BookingsScreenState extends State<BookingsScreen> {
           children: [
             Container(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              decoration: const BoxDecoration(
-                color: AppColors.pine50,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.calendar_today_rounded,
-                  color: AppColors.pine500, size: 36),
+              decoration: const BoxDecoration(color: AppColors.pine50, shape: BoxShape.circle),
+              child: const Icon(Icons.calendar_today_rounded, color: AppColors.pine500, size: 36),
             ),
             const SizedBox(height: AppSpacing.lg),
             Text('No bookings yet', style: AppText.h2),
             const SizedBox(height: AppSpacing.sm),
-            Text('Your booked services will show up here.',
-                textAlign: TextAlign.center, style: AppText.bodyMuted),
+            Text('Your booked services will show up here.', textAlign: TextAlign.center, style: AppText.bodyMuted),
+            const SizedBox(height: AppSpacing.xl),
+            ElevatedButton(
+              onPressed: () {
+                final shell = ShellScope.maybeOf(context);
+                if (shell != null) {
+                  shell.onSelect(0);
+                } else {
+                  Navigator.pushNamedAndRemoveUntil(context, '/home', (r) => false);
+                }
+              },
+              child: const Text('Explore services'),
+            ),
           ],
         ),
       ),
@@ -123,8 +131,7 @@ class _BookingCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(booking.serviceName,
-                    style: AppText.title, overflow: TextOverflow.ellipsis),
+                child: Text(booking.serviceName, style: AppText.title, overflow: TextOverflow.ellipsis),
               ),
               const SizedBox(width: AppSpacing.sm),
               _StatusChip(booking.status),
@@ -133,11 +140,9 @@ class _BookingCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Row(
             children: [
-              const Icon(Icons.schedule_rounded,
-                  size: 16, color: AppColors.slate),
+              const Icon(Icons.schedule_rounded, size: 16, color: AppColors.slate),
               const SizedBox(width: AppSpacing.xs),
-              Text(_formatSchedule(booking.scheduledTime),
-                  style: AppText.caption),
+              Text(_formatSchedule(booking.scheduledTime), style: AppText.caption),
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -145,8 +150,7 @@ class _BookingCard extends StatelessWidget {
             children: [
               Text('${booking.itemCount} item(s)', style: AppText.caption),
               const Spacer(),
-              Text('₹${booking.finalAmount}',
-                  style: AppText.mono(15, w: FontWeight.w600)),
+              Text(formatCurrency(booking.finalAmount), style: AppText.mono(15, w: FontWeight.w600)),
             ],
           ),
         ],
@@ -158,10 +162,7 @@ class _BookingCard extends StatelessWidget {
   static String _formatSchedule(String iso) {
     final d = DateTime.tryParse(iso);
     if (d == null) return '—';
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     final hh = d.hour.toString().padLeft(2, '0');
     final mm = d.minute.toString().padLeft(2, '0');
     return '${d.day} ${months[d.month - 1]} ${d.year}, $hh:$mm';
@@ -175,22 +176,19 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fg, bg) = switch (status) {
-      BookingStatus.confirmed => (AppColors.info, const Color(0xFFE7F0FA)),
+      BookingStatus.confirmed => (AppColors.info, AppColors.infoSoft),
       BookingStatus.inProgress => (AppColors.saffron700, AppColors.saffron50),
       BookingStatus.completed => (AppColors.success, AppColors.pine50),
       BookingStatus.cancelled => (AppColors.danger, AppColors.dangerSoft),
       BookingStatus.unknown => (AppColors.slate, AppColors.sand),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm, vertical: 3),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 3),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadius.pill)),
+      child: Text(
+        status.label,
+        style: AppText.caption.copyWith(color: fg, fontWeight: FontWeight.w700, fontSize: 11),
       ),
-      child: Text(status.label,
-          style: AppText.caption.copyWith(
-              color: fg, fontWeight: FontWeight.w700, fontSize: 11)),
     );
   }
 }

@@ -7,14 +7,9 @@ class CartApiService {
   static Future<CartSummary> validateCart(List<CartItem> items) async {
     final res = await ApiClient.instance.post(
       '/cart/validate',
-      query: {
-        'city': LocationService.city,
-        'pincode': LocationService.pincode,
-      },
+      query: {'city': LocationService.city, 'pincode': LocationService.pincode},
       body: items.map((e) => e.toJson()).toList(),
     );
-    return CartSummary.fromJson(
-      res.unwrapData(fallback: 'Cart validation failed'),
-    );
+    return CartSummary.fromJson(res.unwrapData(fallback: 'Cart validation failed'));
   }
 }

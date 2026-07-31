@@ -15,20 +15,8 @@ class SavedPaymentService {
   static Future<List<SavedPaymentMethod>> fetchMethods() async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     return const [
-      {
-        'id': 'pm_upi',
-        'type': 'upi',
-        'title': 'aarav@okhdfcbank',
-        'subtitle': 'UPI',
-        'isDefault': true,
-      },
-      {
-        'id': 'pm_card',
-        'type': 'card',
-        'title': 'HDFC •••• 4242',
-        'subtitle': 'Credit card · Visa',
-        'isDefault': false,
-      },
+      {'id': 'pm_upi', 'type': 'upi', 'title': 'aarav@okhdfcbank', 'subtitle': 'UPI', 'isDefault': true},
+      {'id': 'pm_card', 'type': 'card', 'title': 'HDFC •••• 4242', 'subtitle': 'Credit card · Visa', 'isDefault': false},
     ].map((e) => SavedPaymentMethod.fromJson(e)).toList();
   }
 }

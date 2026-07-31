@@ -10,22 +10,22 @@ class HelpSupportScreen extends StatelessWidget {
     (
       'How do I book a service?',
       'Pick a service from the home screen or search, choose a slot at checkout, '
-          'and pay online or with cash on delivery.'
+          'and pay online or with cash on delivery.',
     ),
     (
       'Can I reschedule or cancel a booking?',
       'Yes — open the booking from the Bookings tab. Free cancellation is '
-          'available up to 2 hours before the scheduled time.'
+          'available up to 2 hours before the scheduled time.',
     ),
     (
       'When am I charged?',
       'For online payments you pay when you place the order. For cash on '
-          'delivery you pay the technician after the service.'
+          'delivery you pay the technician after the service.',
     ),
     (
       'Are the professionals verified?',
       'All professionals are background-verified and rated by customers after '
-          'every job.'
+          'every job.',
     ),
   ];
 
@@ -56,20 +56,16 @@ class HelpSupportScreen extends StatelessWidget {
                 for (var i = 0; i < _faqs.length; i++) ...[
                   if (i > 0) const Divider(height: 1),
                   Theme(
-                    data: Theme.of(context)
-                        .copyWith(dividerColor: Colors.transparent),
+                    data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
                     child: ExpansionTile(
-                      tilePadding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg),
-                      childrenPadding: const EdgeInsets.fromLTRB(
-                          AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+                      tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                      childrenPadding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
                       expandedCrossAxisAlignment: CrossAxisAlignment.start,
                       title: Text(_faqs[i].$1, style: AppText.title),
                       children: [
                         Align(
                           alignment: Alignment.centerLeft,
-                          child:
-                              Text(_faqs[i].$2, style: AppText.bodyMuted),
+                          child: Text(_faqs[i].$2, style: AppText.bodyMuted),
                         ),
                       ],
                     ),
@@ -100,10 +96,7 @@ class HelpSupportScreen extends StatelessWidget {
             onTap: () => _copy(context, 'WhatsApp number', '+919880012345'),
           ),
           const SizedBox(height: AppSpacing.xl),
-          Center(
-            child: Text('QuickServe • v1.0.0',
-                style: AppText.caption),
-          ),
+          Center(child: Text('QuickServe • v1.0.0', style: AppText.caption)),
         ],
       ),
     );
@@ -116,12 +109,7 @@ class _ContactRow extends StatelessWidget {
   final String value;
   final VoidCallback onTap;
 
-  const _ContactRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
+  const _ContactRow({required this.icon, required this.label, required this.value, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

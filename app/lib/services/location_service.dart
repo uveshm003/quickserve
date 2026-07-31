@@ -36,11 +36,7 @@ class LocationService {
     }
   }
 
-  static Future<void> setLocation({
-    required String city,
-    required String area,
-    required String pincode,
-  }) async {
+  static Future<void> setLocation({required String city, required String area, required String pincode}) async {
     LocationService.city = city;
     LocationService.area = area;
     LocationService.pincode = pincode;

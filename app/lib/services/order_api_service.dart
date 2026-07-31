@@ -5,11 +5,7 @@ import '../services/location_service.dart';
 
 class OrderApiService {
   // POST /orders/place  (auth required)
-  static Future<Map<String, dynamic>> placeOrder({
-    required DateTime scheduledTime,
-    required String paymentMethod,
-    required bool autoAssign,
-  }) async {
+  static Future<Map<String, dynamic>> placeOrder({required DateTime scheduledTime, required String paymentMethod, required bool autoAssign}) async {
     final summary = CartStateService.summary;
 
     if (summary == null) {
@@ -49,16 +45,11 @@ class OrderApiService {
     // Preserve exact original behavior: accept 200 OR 201 when success isn't
     // explicitly false (an absent success field still counts as success).
     final body = res.body;
-    if ((res.statusCode == 200 || res.statusCode == 201) &&
-        (body is! Map || body['success'] != false)) {
+    if ((res.statusCode == 200 || res.statusCode == 201) && (body is! Map || body['success'] != false)) {
       return (body as Map).cast<String, dynamic>();
     }
 
-    throw ApiException(
-      (body is Map ? body['message'] as String? : null) ??
-          'Order placement failed',
-      res.statusCode,
-    );
+    throw ApiException((body is Map ? body['message'] as String? : null) ?? 'Order placement failed', res.statusCode);
   }
 
   static String _formatDateTime(DateTime dt) {

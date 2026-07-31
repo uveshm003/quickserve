@@ -5,13 +5,10 @@ import '../models/home_responses.dart';
 
 /// Neutral empty placeholder shown while a category icon loads or if it fails.
 Widget _catIconFallback(double box) => Container(
-      height: box,
-      width: box,
-      decoration: BoxDecoration(
-        color: AppColors.sand,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-      ),
-    );
+  height: box,
+  width: box,
+  decoration: BoxDecoration(color: AppColors.sand, borderRadius: BorderRadius.circular(AppRadius.sm)),
+);
 
 class CategoryGrid extends StatelessWidget {
   final List<Category> categories;
@@ -22,7 +19,7 @@ class CategoryGrid extends StatelessWidget {
   void _showSubcategorySheet(BuildContext context, Category category) {
     showModalBottomSheet(
       context: context,
-      isScrollControlled: true,        // allows half-page height
+      isScrollControlled: true, // allows half-page height
       backgroundColor: Colors.transparent,
       builder: (_) => _SubcategorySheet(category: category),
     );
@@ -93,7 +90,7 @@ class _SubcategorySheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DraggableScrollableSheet(
-      initialChildSize: 0.5,   // opens as half page
+      initialChildSize: 0.5, // opens as half page
       minChildSize: 0.3,
       maxChildSize: 0.85,
       builder: (_, scrollController) {
@@ -109,10 +106,7 @@ class _SubcategorySheet extends StatelessWidget {
               Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.stone,
-                  borderRadius: BorderRadius.circular(2),
-                ),
+                decoration: BoxDecoration(color: AppColors.stone, borderRadius: BorderRadius.circular(2)),
               ),
               const SizedBox(height: 12),
 
@@ -121,13 +115,8 @@ class _SubcategorySheet extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    Expanded(
-                      child: Text(category.name, style: AppText.h2),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.pop(context),
-                    ),
+                    Expanded(child: Text(category.name, style: AppText.h2)),
+                    IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
                   ],
                 ),
               ),
@@ -139,8 +128,7 @@ class _SubcategorySheet extends StatelessWidget {
                 child: GridView.builder(
                   controller: scrollController,
                   padding: const EdgeInsets.all(16),
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 3,
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
@@ -152,14 +140,7 @@ class _SubcategorySheet extends StatelessWidget {
                     return GestureDetector(
                       onTap: () {
                         Navigator.pop(context); // close bottom sheet first
-                        Navigator.pushNamed(
-                          context,
-                          '/menu',
-                          arguments: {
-                            'id': sub.id,
-                            'name': sub.name,
-                          },
-                        );
+                        Navigator.pushNamed(context, '/menu', arguments: {'id': sub.id, 'name': sub.name});
                       },
                       child: Container(
                         decoration: BoxDecoration(
@@ -177,8 +158,7 @@ class _SubcategorySheet extends StatelessWidget {
                               width: 48,
                               fit: BoxFit.contain,
                               placeholder: (_, __) => _catIconFallback(48),
-                              errorWidget: (_, __, ___) =>
-                                  _catIconFallback(48),
+                              errorWidget: (_, __, ___) => _catIconFallback(48),
                             ),
                             const SizedBox(height: 6),
                             Text(
@@ -186,8 +166,7 @@ class _SubcategorySheet extends StatelessWidget {
                               textAlign: TextAlign.center,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: AppText.caption
-                                  .copyWith(color: AppColors.ink900),
+                              style: AppText.caption.copyWith(color: AppColors.ink900),
                             ),
                           ],
                         ),

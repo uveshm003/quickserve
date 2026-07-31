@@ -51,9 +51,6 @@ enum BookingStatus {
   final String label;
 
   static BookingStatus fromCode(String code) {
-    return BookingStatus.values.firstWhere(
-      (s) => s.code == code,
-      orElse: () => BookingStatus.unknown,
-    );
+    return BookingStatus.values.firstWhere((s) => s.code == code, orElse: () => BookingStatus.unknown);
   }
 }
