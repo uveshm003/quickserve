@@ -59,10 +59,6 @@ The app talks to the hosted API by default. To use your local backend, change `b
 
 ## Team
 
-This repository combines two previously separate repositories, `quickserve-fe` (the app) and `QuickServe` (the backend). The full commit history of both is preserved under `app/` and `backend/`, so every commit keeps its original author.
+Built by Roshan Nagari ([@Roshfn](https://github.com/Roshfn)), Nilesh ([@nilesh23041999](https://github.com/nilesh23041999)) and Uvesh Menpur ([@uveshm003](https://github.com/uveshm003)).
 
-| Contributor | Worked on |
-| --- | --- |
-| Roshan Nagari ([@Roshfn](https://github.com/Roshfn)) | Backend |
-| Nilesh ([@nilesh23041999](https://github.com/nilesh23041999)) | Backend; app scaffold, menu and cart |
-| Uvesh Menpur ([@uveshm003](https://github.com/uveshm003)) | App: onboarding, navigation shell, bookings, offers, search, profile, saved addresses, payment methods, location picker, help and support, and the test suite. Combined both projects into this repository. |
+This repository combines two previously separate repositories, `quickserve-fe` (the app) and `QuickServe` (the backend), and keeps the full commit history of both under `app/` and `backend/`. The team shared machines while building it, so the author on a commit doesn't always match who wrote the code.
