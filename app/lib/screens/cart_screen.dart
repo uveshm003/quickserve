@@ -241,7 +241,7 @@ class _CartScreenState extends State<CartScreen> {
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
-              _Stepper(quantity: item.quantity, onAdd: () => _increase(item), onRemove: () => _decrease(item)),
+              _Stepper(quantity: item.quantity, onAdd: () => _bumpQuantity(item, 1), onRemove: () => _bumpQuantity(item, -1)),
               const Spacer(),
               Text(formatCurrency(item.finalPrice), style: AppText.mono(16, w: FontWeight.w600)),
             ],
