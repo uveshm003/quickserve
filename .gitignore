@@ -1,0 +1,9 @@
+# Each project keeps its own .gitignore (app/.gitignore, backend/.gitignore).
+# These cover files that can appear anywhere in the repository.
+.DS_Store
+.idea/
+.vscode/
+*.iml
+.env
+.env.*
+!.env.example
