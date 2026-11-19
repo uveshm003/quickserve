@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "37520794173",
+    "firebase_url": "https://quickserve-dispatch-default-rtdb.firebaseio.com",
+    "project_id": "quickserve-dispatch",
+    "storage_bucket": "quickserve-dispatch.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:37520794173:android:9f2d966059f215f6500054",
+        "android_client_info": {
+          "package_name": "com.example.quick_serve_flutter"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBz3D-6ws_meoKOiaqeJZZb1nRX9AORAUI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
