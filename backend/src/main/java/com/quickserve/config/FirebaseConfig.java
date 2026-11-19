@@ -7,6 +7,8 @@ import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 
 @Configuration
@@ -27,16 +29,9 @@ public class FirebaseConfig {
                 return;
             }
 
-            InputStream serviceAccount =
-                    getClass()
-                            .getClassLoader()
-                            .getResourceAsStream(credentialsPath);
-
             FirebaseOptions options =
                     FirebaseOptions.builder()
-                            .setCredentials(
-                                    GoogleCredentials.fromStream(serviceAccount)
-                            )
+                            .setCredentials(loadCredentials())
                             .setDatabaseUrl(databaseUrl)
                             .build();
 
@@ -47,6 +42,20 @@ public class FirebaseConfig {
                     "Failed to initialize Firebase",
                     ex
             );
+        }
+    }
+
+    /**
+     * Reads the service-account key from FIREBASE_CREDENTIALS_PATH when it is set,
+     * and otherwise falls back to Google's application default credentials
+     * (GOOGLE_APPLICATION_CREDENTIALS). The key is never bundled in the jar.
+     */
+    private GoogleCredentials loadCredentials() throws IOException {
+        if (credentialsPath == null || credentialsPath.isBlank()) {
+            return GoogleCredentials.getApplicationDefault();
+        }
+        try (InputStream serviceAccount = new FileInputStream(credentialsPath)) {
+            return GoogleCredentials.fromStream(serviceAccount);
         }
     }
 }
