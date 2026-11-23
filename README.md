@@ -58,9 +58,8 @@ The app talks to the hosted API by default. To use your local backend, change `b
 - The backend has no automated tests yet. The app has 50 unit and widget tests.
 
 ## Team
-
-```bash
+<!---
 Built by Roshan Nagari ([@Roshfn](https://github.com/Roshfn)), Nilesh ([@nilesh23041999](https://github.com/nilesh23041999)) and Uvesh Menpur ([@uveshm003](https://github.com/uveshm003)).
-```
+-->
 
 This repository combines two previously separate repositories, `quickserve-fe` (the app) and `QuickServe` (the backend), and keeps the full commit history of both under `app/` and `backend/`. The team shared machines while building it, so the author on a commit doesn't always match who wrote the code.
