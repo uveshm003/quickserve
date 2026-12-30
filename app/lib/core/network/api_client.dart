@@ -28,10 +28,13 @@ class ApiResponse {
     throw error(fallback);
   }
 
-  /// The server's own message when it sent one, otherwise [fallback].
+  /// The server's own message when it is meant for the person using the app, otherwise [fallback].
+  /// A 404 or 5xx without the envelope comes from the host or a crash, and explains nothing to them.
   ApiException error(String fallback) {
     final message = body is Map ? asString(body['message']) : '';
-    return ApiException(message.isEmpty || body['success'] == true ? fallback : message, statusCode);
+    final refused = statusCode >= 400 && statusCode < 500 && statusCode != 404;
+    final useful = message.isNotEmpty && (body['success'] == false || (refused && body['success'] != true));
+    return ApiException(useful ? message : '$fallback. Try again in a moment.', statusCode);
   }
 }
 

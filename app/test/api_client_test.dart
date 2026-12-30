@@ -42,8 +42,14 @@ void main() {
       final res = await c.get('/homepage');
       expect(
         () => res.unwrapData(fallback: 'Failed to load homepage'),
-        throwsA(isA<ApiException>().having((e) => e.message, 'message', 'Failed to load homepage')),
+        throwsA(isA<ApiException>().having((e) => e.message, 'message', startsWith('Failed to load homepage'))),
       );
+    });
+
+    test('does not repeat what the host says when the server is gone', () async {
+      final c = clientReturning(404, jsonEncode({'status': 'error', 'code': 404, 'message': 'Application not found'}));
+      final res = await c.get('/homepage');
+      expect(res.error('Could not load services').message, 'Could not load services. Try again in a moment.');
     });
   });
 
