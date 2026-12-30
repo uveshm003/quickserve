@@ -12,7 +12,7 @@
 ## Home feed — `models/home_responses.dart`
 
 ### `BannerItem`
-`id, imageUrl, title, subtitle, ctaLabel (default "Book Now"), navigateType, navigateValue, displayOrder` — promotional carousel slide; `navigateType`/`navigateValue` drive its CTA destination.
+`id, imageUrl, title, subtitle, ctaLabel (default "Book Now"), navigateType, navigateValue, displayOrder` — one row in the banner panel on Home; `navigateType`/`navigateValue` drive its CTA destination.
 
 ### `Offering`
 `offeringId, name, imageUrl, displayPrice (rupees), rating (double), bookingLabel, subcategoryId` — a service tile shown inside a home section; `subcategoryId` links into the menu.

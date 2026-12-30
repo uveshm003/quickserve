@@ -68,10 +68,10 @@ All HTTP goes through one client: **`lib/core/network/api_client.dart`** (`ApiCl
 1. `PaymentApiService.getPaymentOptions()` → list of enabled methods.
 2. `OrderApiService.placeOrder(summary, scheduledTime, paymentMethod, autoAssign)` → creates the order. After a cancelled payment, trying again with the same choices pays for that order instead of placing another.
 3. For online payment, `RazorpayService.open(...)` launches the checkout sheet and returns a `Future<RazorpayResult>`. `RazorpayService` is a thin `Completer`-based wrapper over the event-driven SDK (`EVENT_PAYMENT_SUCCESS/ERROR/EXTERNAL_WALLET`), constructed once and `dispose()`d after.
-- Amounts passed to Razorpay are in **paise** (`amountPaise`); theme color `#17181A` is set on the sheet.
+- Amounts passed to Razorpay are in **paise** (`amountPaise`); theme color `#00566B` is set on the sheet.
 
 ### 3.5 Design system (single source of truth)
-`core/theme/app_theme.dart` defines `AppColors` (work-gear yellow and black on cool greys, plus status colours), `AppSpacing`, `AppRadius`, `AppText` (Archivo, a bundled variable font) and `buildAppTheme()`, which wires the Material 3 themes for buttons, inputs, cards, chips, sheets and snackbars. Corners are nearly square and nothing has a shadow. **Screens must use these tokens, not raw values.**
+`core/theme/app_theme.dart` defines `AppColors` (petrol for the header and the next step, marigold only for a visit under way, plus status colours), `AppSpacing`, `AppRadius`, `AppLayout`, `AppText` (Anek Latin, a bundled variable font) and `buildAppTheme()`, which wires the Material 3 themes for buttons, inputs, lists, dialogs, sheets and snackbars. Pages are full-width white panels with rows, not cards. Prices sit in the right-hand column. **Screens must use these tokens, not raw values.**
 
 ## 4. Request lifecycle (example: load homepage)
 

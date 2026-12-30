@@ -36,7 +36,7 @@ lib/
 │   │                             #   Bangalore), RazorpayConfig.keyId (dart-define)
 │   └── theme/
 │       └── app_theme.dart        # DESIGN SYSTEM: AppColors, AppText, AppSpacing,
-│                                 #   AppRadius, AppShadows, buildAppTheme()
+│                                 #   AppLayout, AppRadius, buildAppTheme()
 │
 ├── models/                       # Plain DTOs (fromJson / toJson)
 │   ├── home_responses.dart       # BannerItem, Offering, HomeSection, Subcategory, Category
@@ -44,7 +44,7 @@ lib/
 │   │                             #   OfferingContent, ContentSection
 │   ├── cart_models.dart          # CartItem (request), ValidatedCartItem, CartSummary
 │   ├── payment_models.dart       # PaymentOption
-│   ├── profile_models.dart       # UserProfile (+ initials helper)
+│   ├── profile_models.dart       # UserProfile
 │   ├── booking_models.dart       # Booking, BookingStatus (enum)
 │   └── offer_models.dart         # Offer
 │
@@ -66,32 +66,36 @@ lib/
 ├── screens/                      # Route targets (one per major page)
 │   ├── onboarding_screen.dart    # First-run page → marks onboarding seen
 │   ├── login_screen.dart         # Mobile + OTP login (request → verify)
-│   ├── home_screen.dart          # Homepage feed (banners, categories, sections); logout
+│   ├── home_screen.dart          # Homepage feed, the visit under way, one offer
 │   ├── menu_screen.dart          # Subcategory offerings; add-to-cart; single-subcategory guard
 │   ├── cart_screen.dart          # Cart review + validate → checkout
 │   ├── checkout_screen.dart      # Time + payment option + place order + Razorpay
 │   ├── order_placed_screen.dart  # The receipt
 │   ├── profile_screen.dart       # Account/profile tab (mock data via ProfileApiService)
 │   ├── bookings_screen.dart      # Booking history tab (mock via BookingApiService)
-│   ├── search_screen.dart        # Search tab
-│   └── offers_screen.dart        # Offers/coupons tab (mock via OffersApiService)
+│   ├── search_screen.dart        # Search, opened from Home
+│   └── offers_screen.dart        # Offers, opened from Home and Account (mock)
 │
 └── widgets/                      # Reusable UI
     ├── quickserve_logo.dart      # QuickServeLogo, QuickServeWordmark
-    ├── app_states.dart           # AppLoader, EmptyState, AppErrorView
-    ├── app_card.dart             # AppCard, AppTag, IconPlate, TileGrid
-    ├── app_image.dart            # AppImage (pictures from the server)
-    ├── app_feedback.dart         # showMessage, confirmDialog
-    ├── app_bottom_nav.dart       # AppBottomNav
-    ├── banner_carousel.dart      # BannerCarousel (home banners)
-    ├── category_grid.dart        # CategoryGrid + _SubcategorySheet
-    ├── section_row.dart          # SectionRow (home "Most booked" rows)
-    ├── service_card.dart         # ServiceCard (offering tile on home)
-    ├── pay_bar.dart              # PayBar (sticky bottom pay/checkout bar)
-    └── menu/                     # Menu-detail building blocks (content sections)
-        ├── offering_card.dart            # OfferingCard
-        ├── offering_detail_sheet.dart    # OfferingDetailSheet (bottom sheet)
-        ├── add_to_cart_sheet.dart        # AddToCartSheet (packages)
+    ├── panel.dart               # Panel, PanelTitle, PanelList, LinedRows, ValueRow
+    ├── price_row.dart           # PriceRow, SectionPanel
+    ├── service_list.dart        # ServiceList (the categories on Home)
+    ├── banner_panel.dart        # BannerPanel (Home banners)
+    ├── offer_row.dart           # OfferRow
+    ├── dock.dart                # Dock (amount and next step)
+    ├── quantity_control.dart    # QuantityControl (Add, then a stepper)
+    ├── time_picker_panel.dart   # TimePickerPanel, minimumNotice, suggestedTime
+    ├── status_track.dart        # StatusTrack
+    ├── app_states.dart          # RowsLoader, EmptyState, AppErrorView, ProblemPanel
+    ├── app_image.dart           # AppImage (pictures from the server)
+    ├── app_feedback.dart        # showMessage, confirmDialog
+    ├── app_sheet.dart           # showAppSheet
+    ├── app_bottom_nav.dart      # AppBottomNav, ShellScope
+    └── menu/                    # Menu and details
+        ├── offering_panel.dart           # OfferingPanel
+        ├── package_rows.dart             # PackageRows
+        ├── offering_detail_sheet.dart    # OfferingDetailSheet
         └── content_section_view.dart     # ContentSectionView (one block of details), FaqList
 ```
 

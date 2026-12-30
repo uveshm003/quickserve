@@ -5,9 +5,9 @@
 
 A two-sided home-services marketplace. Customers book services like cleaning and repairs in a Flutter app. A Spring Boot API prices the cart on the server, takes payment through Razorpay, and dispatches each paid order to service partners through a queue.
 
-| Booking a service | Choose a package | Cart | Confirmation |
+| Booking a service | Choose a package | Choose a time | Confirmation |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/demo.webp" width="190" alt="Booking a home cleaning, from the service list to the confirmation"> | <img src="docs/screenshots/package.webp" width="190" alt="Choosing a package for a home cleaning"> | <img src="docs/screenshots/cart.webp" width="190" alt="The cart, with taxes and the total"> | <img src="docs/screenshots/confirmed.webp" width="190" alt="The booking is confirmed"> |
+| <img src="docs/screenshots/demo.webp" width="190" alt="Booking a home cleaning, from the service list to the confirmation"> | <img src="docs/screenshots/package.webp" width="190" alt="Choosing a package for a home cleaning"> | <img src="docs/screenshots/time.webp" width="190" alt="Choosing the day and the hour of the visit, with the total below"> | <img src="docs/screenshots/confirmed.webp" width="190" alt="The booking is confirmed, with the date and time of the visit"> |
 
 The customer app, recorded with sample data.
 
