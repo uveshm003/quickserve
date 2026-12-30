@@ -28,8 +28,8 @@ This repository is the **frontend only** (`quickserve-fe`). The backend is a sep
 | Secure storage | `flutter_secure_storage` | `^9.0.0` | JWT access/refresh token + onboarding flag |
 | Payments | `razorpay_flutter` | pinned `1.4.1` | Online checkout (see version note below) |
 | Backend infra | `firebase_core` / `firebase_database` | `^3.15.0` / `^11.0.0` | Firebase initialized at startup |
-| Fonts | `google_fonts` | `^6.2.1` | Plus Jakarta Sans / Inter / JetBrains Mono |
-| Imaging | `cached_network_image`, `flutter_svg`, `carousel_slider` | — | Remote images, brand SVGs, banner carousel |
+| Fonts | Archivo | bundled | Variable font in `assets/fonts/` |
+| Imaging | `cached_network_image`, `flutter_svg` | — | Remote images, brand SVG |
 | Icons | `flutter_launcher_icons` | `^0.14.1` | Adaptive launcher icons |
 | Lints | `flutter_lints` | `^6.0.0` | Static analysis |
 
@@ -42,7 +42,7 @@ A **layered, service-oriented** Flutter app. The UI is plain `StatefulWidget`/`S
 ## Primary user flow
 
 ```
-Splash (_SplashDecider) ─┬─ first run ──────────────→ Onboarding ─→ Login (OTP)
+Splash (SplashScreen) ─┬─ first run ──────────────→ Onboarding ─→ Login (OTP)
                          ├─ logged out ─────────────→ Login (OTP)
                          └─ logged in ──────────────→ Home
 Home (homepage feed) ─→ Menu (subcategory) ─→ Add to cart ─→ Cart (validate)

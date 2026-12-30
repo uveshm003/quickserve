@@ -53,9 +53,9 @@ All HTTP goes through one client: **`lib/core/network/api_client.dart`** (`ApiCl
 
 ### 3.2 Auth & session
 - Tokens live in `flutter_secure_storage` under keys `access_token`, `refresh_token`; onboarding completion under `onboarding_seen`.
-- `AuthService` is the token store / gatekeeper: `saveTokens`, `getAccessToken`, `getRefreshToken`, `isLoggedIn`, `clearTokens`. (`throwIfUnauthorized` is now `@Deprecated` — expiry is handled centrally by `ApiClient`.) `ApiClient` reads tokens from `AuthService`; on expiry it clears them and throws `SessionExpiredException`.
-- **A refresh token is stored but never used** — there is no token-refresh flow yet; a `401` simply forces re-login. (Known extension point.)
-- Routing decision happens once at startup in `_SplashDecider` (`lib/main.dart`): onboarding → login → home.
+- `AuthService` is the token store / gatekeeper: `saveTokens`, `getAccessToken`, `getRefreshToken`, `isLoggedIn`, `clearTokens`. `ApiClient` reads tokens from `AuthService`; on expiry it clears them and throws `SessionExpiredException`.
+- A `401` or `403` makes `ApiClient` refresh the tokens once and repeat the request. Requests that fail together share one refresh. Only a refused refresh ends the session; being offline does not.
+- Routing decision happens once at startup in `SplashScreen` (`lib/main.dart`): onboarding → login → home.
 
 ### 3.3 Cart state (in-memory, global)
 `CartStateService` holds `static final List<CartItem> items`, `currentSubcategoryId`, and the validated `CartSummary?`. Rules enforced here:
@@ -66,12 +66,12 @@ All HTTP goes through one client: **`lib/core/network/api_client.dart`** (`ApiCl
 ### 3.4 Payment flow
 `checkout_screen.dart` orchestrates:
 1. `PaymentApiService.getPaymentOptions()` → list of enabled methods.
-2. `OrderApiService.placeOrder(scheduledTime, paymentMethod, autoAssign)` → creates the order (uses `CartStateService.summary`).
+2. `OrderApiService.placeOrder(summary, scheduledTime, paymentMethod, autoAssign)` → creates the order. After a cancelled payment, trying again with the same choices pays for that order instead of placing another.
 3. For online payment, `RazorpayService.open(...)` launches the checkout sheet and returns a `Future<RazorpayResult>`. `RazorpayService` is a thin `Completer`-based wrapper over the event-driven SDK (`EVENT_PAYMENT_SUCCESS/ERROR/EXTERNAL_WALLET`), constructed once and `dispose()`d after.
-- Amounts passed to Razorpay are in **paise** (`amountPaise`); theme color `#137E5E` (pine) is set on the sheet.
+- Amounts passed to Razorpay are in **paise** (`amountPaise`); theme color `#17181A` is set on the sheet.
 
 ### 3.5 Design system (single source of truth)
-`core/theme/app_theme.dart` defines `AppColors` (pine brand + saffron CTA + warm neutrals + status), `AppSpacing`, `AppRadius`, `AppShadows`, `AppText` (GoogleFonts: Plus Jakarta Sans display / Inter body / JetBrains Mono figures), and `buildAppTheme()` which wires Material 3 themes for buttons, inputs, cards, chips, sheets, snackbars. **Screens must use these tokens, not raw values.**
+`core/theme/app_theme.dart` defines `AppColors` (work-gear yellow and black on cool greys, plus status colours), `AppSpacing`, `AppRadius`, `AppText` (Archivo, a bundled variable font) and `buildAppTheme()`, which wires the Material 3 themes for buttons, inputs, cards, chips, sheets and snackbars. Corners are nearly square and nothing has a shadow. **Screens must use these tokens, not raw values.**
 
 ## 4. Request lifecycle (example: load homepage)
 
@@ -105,8 +105,8 @@ No local database. Data is fetched per-screen and held in widget state; the only
 
 ## 7. Known gaps / tech-debt observed
 
-- ~~**Auth-guard inconsistency:** some services use `throwIfUnauthorized`, others inline the `401` check.~~ **Resolved** — all auth handling is centralized in `ApiClient` (401/403 + null-token → `SessionExpiredException`). `AuthService.throwIfUnauthorized` is now `@Deprecated`. A latent bug is also fixed: a null token used to throw a generic message that never routed to login.
-- **No token refresh:** refresh token is stored but unused.
+- ~~**Auth-guard inconsistency:** some services use `throwIfUnauthorized`, others inline the `401` check.~~ **Resolved** — all auth handling is centralized in `ApiClient` (401/403 + null-token → `SessionExpiredException`). A latent bug is also fixed: a null token used to throw a generic message that never routed to login.
+- ~~**No token refresh.**~~ **Resolved** in `ApiClient`.
 - **Hardcoded location:** `LocationConfig` (city/pincode/area) is fixed to Bangalore — flagged in code as "wire to a real location picker later."
 - **Default Android applicationId** is still `com.example.quick_serve_flutter` — must change before any store release.
 - **No automated tests** beyond the default `test/` scaffold; no CI pipeline detected.

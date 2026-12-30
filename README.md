@@ -55,13 +55,14 @@ flutter pub get
 flutter run --dart-define=RAZORPAY_KEY_ID=rzp_test_xxx
 ```
 
-The app talks to the hosted API by default. To use your local backend, change `baseUrl` in [`app/lib/core/constants/api_constants.dart`](app/lib/core/constants/api_constants.dart). See [`backend/README.md`](backend/README.md) and [`app/README.md`](app/README.md) for details.
+The app talks to the hosted API by default. To use your local backend from the Android emulator, add `--dart-define=API_BASE_URL=http://10.0.2.2:8081/api/v1`. See [`backend/README.md`](backend/README.md) and [`app/README.md`](app/README.md) for details.
 
 ## Known gaps
 
+- Bookings, offers, the profile and saved payment methods show sample data in the app. A new order is added to Bookings until the app restarts.
 - OTPs are not sent by SMS yet. In development, the OTP is returned in the `request-otp` response message.
 - `/payments/webhook` is not on the security allow-list, so outside the `dev` profile Razorpay's webhook calls are rejected with 401.
-- The backend has no automated tests yet. The app has 50 unit and widget tests.
+- The backend has no automated tests yet. The app has 96 unit and widget tests.
 
 ## Team
 <!---

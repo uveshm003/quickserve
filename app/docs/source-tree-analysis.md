@@ -26,7 +26,7 @@ quickserve-fe/
 ```
 lib/
 ├── main.dart                     # Entry point. Firebase init, portrait lock,
-│                                 #   MaterialApp + named routes, _SplashDecider
+│                                 #   MaterialApp + named routes, SplashScreen
 │                                 #   (onboarding/login/home routing).
 ├── firebase_options.dart         # Generated FlutterFire platform config.
 │
@@ -59,28 +59,31 @@ lib/
 │   ├── profile_api_service.dart  # MOCK profile data (swap-ready for real /me endpoint)
 │   ├── booking_api_service.dart  # MOCK booking history (swap-ready for /orders)
 │   ├── offers_api_service.dart   # MOCK offers/coupons (swap-ready for /offers)
-│   ├── search_api_service.dart   # MOCK offering search (swap-ready for /search)
+│   ├── search_api_service.dart   # Search over the services on the homepage
 │   ├── cart_state_service.dart   # IN-MEMORY cart state (global static)
 │   └── razorpay_service.dart     # Future-based wrapper over event-driven Razorpay SDK
 │
 ├── screens/                      # Route targets (one per major page)
-│   ├── onboarding_screen.dart    # First-run walkthrough → marks onboarding seen
+│   ├── onboarding_screen.dart    # First-run page → marks onboarding seen
 │   ├── login_screen.dart         # Mobile + OTP login (request → verify)
 │   ├── home_screen.dart          # Homepage feed (banners, categories, sections); logout
 │   ├── menu_screen.dart          # Subcategory offerings; add-to-cart; single-subcategory guard
 │   ├── cart_screen.dart          # Cart review + validate → checkout
-│   ├── checkout_screen.dart      # Schedule + payment option + place order + Razorpay
+│   ├── checkout_screen.dart      # Time + payment option + place order + Razorpay
+│   ├── order_placed_screen.dart  # The receipt
 │   ├── profile_screen.dart       # Account/profile tab (mock data via ProfileApiService)
 │   ├── bookings_screen.dart      # Booking history tab (mock via BookingApiService)
-│   ├── search_screen.dart        # Search tab (mock via SearchApiService)
-│   ├── offers_screen.dart        # Offers/coupons tab (mock via OffersApiService)
-│   └── placeholder_menu.dart     # Stub page
+│   ├── search_screen.dart        # Search tab
+│   └── offers_screen.dart        # Offers/coupons tab (mock via OffersApiService)
 │
 └── widgets/                      # Reusable UI
-    ├── quickserve_logo.dart      # QuickServeLogo (+ variants enum), QuickServeWordmark
-    ├── app_states.dart           # AppLoader, AppErrorView (standard loading/error UX)
+    ├── quickserve_logo.dart      # QuickServeLogo, QuickServeWordmark
+    ├── app_states.dart           # AppLoader, EmptyState, AppErrorView
+    ├── app_card.dart             # AppCard, AppTag, IconPlate, TileGrid
+    ├── app_image.dart            # AppImage (pictures from the server)
+    ├── app_feedback.dart         # showMessage, confirmDialog
     ├── app_bottom_nav.dart       # AppBottomNav
-    ├── banner_coursel.dart       # BannerCarousel (home banners)  [sic: "coursel"]
+    ├── banner_carousel.dart      # BannerCarousel (home banners)
     ├── category_grid.dart        # CategoryGrid + _SubcategorySheet
     ├── section_row.dart          # SectionRow (home "Most booked" rows)
     ├── service_card.dart         # ServiceCard (offering tile on home)
@@ -88,14 +91,8 @@ lib/
     └── menu/                     # Menu-detail building blocks (content sections)
         ├── offering_card.dart            # OfferingCard
         ├── offering_detail_sheet.dart    # OfferingDetailSheet (bottom sheet)
-        ├── add_to_cart_sheet.dart        # AddToCartSheet (extras + qty)
-        ├── steps_section.dart            # StepsSection
-        ├── brands_section.dart           # BrandsSection
-        ├── technician_card_section.dart  # TechnicianCardSection
-        ├── faq_section.dart              # FaqSection
-        ├── icon_list_section.dart        # IconListSection
-        ├── bullet_list_section.dart      # BulletListSection
-        └── exclusion_list_section.dart   # ExclusionListSection
+        ├── add_to_cart_sheet.dart        # AddToCartSheet (packages)
+        └── content_section_view.dart     # ContentSectionView (one block of details), FaqList
 ```
 
 ## Critical directories explained
@@ -115,4 +112,4 @@ lib/
 1. `WidgetsFlutterBinding.ensureInitialized()`
 2. Lock to portrait orientation.
 3. `Firebase.initializeApp(...)`.
-4. `runApp(MyApp())` → `MaterialApp` with named routes (`/onboarding`, `/login`, `/home`, `/menu`, `/cart`) and `_SplashDecider` as the initial home that decides the first route.
+4. `runApp(MyApp())` → `MaterialApp` with named routes (`/onboarding`, `/login`, `/home`, `/menu`, `/cart`) and `SplashScreen` as the initial home that decides the first route.

@@ -9,14 +9,23 @@ flutter pub get
 flutter run --dart-define=RAZORPAY_KEY_ID=rzp_test_xxxxxxxxxxxx
 ```
 
-The API base URL is set in [`lib/core/constants/api_constants.dart`](lib/core/constants/api_constants.dart). It points to the hosted backend; change it to `http://10.0.2.2:8081/api/v1` to use a backend running on your machine from the Android emulator.
+The app uses the hosted backend unless you say otherwise. For a backend on your own machine, from the Android emulator:
+
+```bash
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8081/api/v1
+```
+
+Plain `http` works in debug builds only.
 
 ## Check it
 
 ```bash
+dart format lib test
 flutter analyze
 flutter test
 ```
+
+`test/screens_walkthrough_test.dart` opens every screen at five sizes and text scales, and `test/booking_flow_test.dart` books a service from Home to the receipt. Both use the sample backend in `test/support/`.
 
 ## Docs
 

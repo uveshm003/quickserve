@@ -13,7 +13,7 @@
 
 | | |
 |---|---|
-| **Entry point** | `lib/main.dart` (`_SplashDecider` chooses onboarding/login/home) |
+| **Entry point** | `lib/main.dart` (`SplashScreen` chooses onboarding/login/home) |
 | **Tech stack** | Flutter (Material 3), `http`, Firebase, Razorpay (`1.4.1` pinned), `flutter_secure_storage`, GoogleFonts |
 | **Backend** | `https://quickserve-production-43d8.up.railway.app/api/v1` |
 | **State** | `CartStateService` (in-memory) + `AuthService` (secure storage) |

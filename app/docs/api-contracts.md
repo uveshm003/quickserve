@@ -38,7 +38,7 @@ Verify OTP and obtain tokens. **No auth.** — `AuthApiService.verifyOtp`
 ```json
 { "success": true, "data": { "accessToken": "<jwt>", "refreshToken": "<jwt>" } }
 ```
-Client stores both via `AuthService.saveTokens`. (Refresh token stored but not yet used.)
+Client stores both via `AuthService.saveTokens`. `ApiClient` uses the refresh token when the access token expires.
 
 ---
 
@@ -53,7 +53,6 @@ Homepage feed. **Auth required.** — `HomeApiService.fetchHomepage`
     "sections":  [ { "id","title","subtitle","displayOrder","offerings":[ {"offeringId","name","imageUrl","displayPrice","rating","bookingLabel","subcategoryId"} ] } ]
 } }
 ```
-> Auth-guard here is an **inline `401` check** (not `throwIfUnauthorized`).
 
 ---
 
