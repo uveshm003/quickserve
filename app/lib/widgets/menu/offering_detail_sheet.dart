@@ -1,57 +1,18 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/format_utils.dart';
 import '../../models/menu_models.dart';
-import 'brands_section.dart';
-import 'bullet_list_section.dart';
-import 'exclusion_list_section.dart';
-import 'faq_section.dart';
-import 'icon_list_section.dart';
-import 'steps_section.dart';
-import 'technician_card_section.dart';
+import '../app_card.dart';
+import '../app_image.dart';
+import '../service_card.dart';
+import 'content_section_view.dart';
 
+/// Everything about one service. Closes with true when the user wants to add it.
 class OfferingDetailSheet extends StatelessWidget {
   final MenuOffering offering;
 
   const OfferingDetailSheet({super.key, required this.offering});
-
-  // `section.items` comes straight off the API as untyped JSON. If a section's
-  // `items` isn't the list shape every renderer below expects (null, a Map, a
-  // bare string), skip that one section instead of taking the whole sheet
-  // down with it.
-  Widget _buildSection(ContentSection section) {
-    final items = section.items;
-    if (items is! List) return const SizedBox.shrink();
-
-    try {
-      switch (section.type) {
-        case 'faq':
-          return FaqSection(title: section.title, items: items);
-
-        case 'steps':
-          return StepsSection(title: section.title, items: items);
-
-        case 'bullet_list':
-          return BulletListSection(title: section.title, items: items);
-
-        case 'brands':
-          return BrandsSection(title: section.title, items: items);
-
-        case 'technician_card':
-          return TechnicianCardSection(title: section.title, items: items);
-
-        case 'icon_list':
-          return IconListSection(title: section.title, items: items);
-
-        case 'exclusion_list':
-          return ExclusionListSection(title: section.title, items: items);
-
-        default:
-          return const SizedBox.shrink();
-      }
-    } catch (_) {
-      return const SizedBox.shrink();
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,83 +21,64 @@ class OfferingDetailSheet extends StatelessWidget {
       initialChildSize: 0.9,
       maxChildSize: 0.95,
       minChildSize: 0.5,
-      builder: (_, controller) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: ListView(
-            controller: controller,
-            padding: const EdgeInsets.all(16),
-            children: [
-              Center(
-                child: Container(
-                  width: 50,
-                  height: 5,
-                  decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(20)),
+      builder: (context, controller) => Column(
+        children: [
+          Expanded(
+            child: ListView(
+              controller: controller,
+              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.xxl),
+              children: [
+                ClipRRect(
+                  borderRadius: AppRadius.card,
+                  child: AppImage(offering.imageUrl, width: double.infinity, height: 200),
                 ),
-              ),
-
-              const SizedBox(height: 16),
-
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.network(offering.imageUrl, height: 220, width: double.infinity, fit: BoxFit.cover),
-              ),
-
-              const SizedBox(height: 16),
-
-              Text(offering.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-
-              const SizedBox(height: 8),
-
-              Row(
-                children: [
-                  const Icon(Icons.star, color: Colors.amber, size: 18),
-                  const SizedBox(width: 4),
-                  Text('${offering.rating}'),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(offering.bookingLabel, style: TextStyle(color: Colors.grey.shade600)),
+                const SizedBox(height: AppSpacing.lg),
+                Text(offering.name, style: AppText.h1),
+                const SizedBox(height: AppSpacing.xs),
+                RatingLine(rating: offering.rating, note: offering.bookingLabel),
+                if (offering.description.isNotEmpty) ...[const SizedBox(height: AppSpacing.md), Text(offering.description, style: AppText.body)],
+                if (offering.extras.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.xxl),
+                  Text('Packages', style: AppText.h2),
+                  const SizedBox(height: AppSpacing.md),
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        for (final (i, extra) in offering.extras.indexed) ...[
+                          if (i > 0) const Divider(),
+                          ListTile(
+                            title: Text(extra.label),
+                            subtitle: extra.duration > 0 ? Text(formatMinutes(extra.duration)) : null,
+                            trailing: Text(formatCurrency(extra.price), style: AppText.figures(17)),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ],
+                for (final section in offering.offeringContent.sections) ContentSectionView(section),
+              ],
+            ),
+          ),
+          if (offering.extras.isNotEmpty)
+            DecoratedBox(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: AppColors.line)),
               ),
-
-              const SizedBox(height: 12),
-
-              Text(offering.description, style: TextStyle(color: Colors.grey.shade700, height: 1.5)),
-
-              const SizedBox(height: 24),
-
-              const Text('Packages', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-
-              const SizedBox(height: 12),
-
-              ...offering.extras.map(
-                (extra) => Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(
-                    title: Text(extra.label),
-                    subtitle: Text('${extra.duration} mins'),
-                    trailing: Text('₹${extra.price}', style: const TextStyle(fontWeight: FontWeight.bold)),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Add to cart')),
                   ),
                 ),
               ),
-
-              const SizedBox(height: 24),
-
-              const Text('Service Details', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-
-              const SizedBox(height: 12),
-
-              ...offering.offeringContent.sections.map((section) => _buildSection(section)),
-
-              const SizedBox(height: 40),
-            ],
-          ),
-        );
-      },
+            ),
+        ],
+      ),
     );
   }
 }

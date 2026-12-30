@@ -3,16 +3,21 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/network/api_exception.dart';
+import '../core/session.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/error_utils.dart';
 import '../core/utils/format_utils.dart';
 import '../models/cart_models.dart';
 import '../services/cart_api_service.dart';
 import '../services/cart_state_service.dart';
+import '../widgets/app_card.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_states.dart';
 import '../widgets/pay_bar.dart';
 import 'checkout_screen.dart';
 
+/// The cart, priced by the server. Paying is possible only while the price on screen matches the
+/// quantities on screen.
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
 
@@ -21,16 +26,20 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
-  bool _loading = true;
-  bool _revalidating = false;
-  String? _error;
   CartSummary? _summary;
+  String? _error;
+
+  /// True from the moment a quantity changes until the server has priced it.
+  bool _pricing = true;
   Timer? _debounce;
+
+  /// Counts requests, so a slow answer for older quantities never replaces a newer one.
+  int _request = 0;
 
   @override
   void initState() {
     super.initState();
-    _validateCart();
+    _price();
   }
 
   @override
@@ -39,184 +48,188 @@ class _CartScreenState extends State<CartScreen> {
     super.dispose();
   }
 
-  Future<void> _validateCart({bool showFullLoader = true}) async {
-    try {
+  Future<void> _price() async {
+    _debounce?.cancel();
+    final request = ++_request;
+    if (!CartStateService.hasItems()) {
       setState(() {
-        if (showFullLoader) _loading = true;
-        _revalidating = true;
+        _summary = null;
+        _error = null;
+        _pricing = false;
       });
+      return;
+    }
 
-      final summary = await CartApiService.validateCart(CartStateService.items);
-
+    setState(() {
+      _pricing = true;
+      _error = null;
+    });
+    try {
+      final summary = await CartApiService.validateCart(List.of(CartStateService.items));
+      if (!mounted || request != _request) return;
       CartStateService.summary = summary;
-
-      if (!mounted) return;
-
       setState(() {
         _summary = summary;
-        _loading = false;
-        _revalidating = false;
+        _pricing = false;
       });
     } on SessionExpiredException {
-      if (mounted) {
-        Navigator.pushNamedAndRemoveUntil(context, '/login', (r) => false);
-      }
+      if (mounted) goToLogin(context);
     } catch (e) {
-      if (!mounted) return;
-
+      if (!mounted || request != _request) return;
       setState(() {
         _error = friendlyMessage(e);
-        _loading = false;
-        _revalidating = false;
+        _pricing = false;
       });
     }
   }
 
-  /// Bumps the local quantity immediately (so the stepper responds instantly
-  /// to every tap) and debounces the network re-validate so a burst of taps
-  /// collapses into a single request instead of blanking the screen per tap.
-  void _bumpQuantity(ValidatedCartItem item, int delta) {
-    if (delta > 0) {
-      CartStateService.increaseQuantity(item.offeringId, item.extraId);
-    } else {
-      CartStateService.decreaseQuantity(item.offeringId, item.extraId);
-    }
-
-    if (CartStateService.items.isEmpty) {
-      _debounce?.cancel();
-      setState(() {
-        _summary = null;
-        _loading = false;
-        _revalidating = false;
-      });
-      return;
-    }
-
-    setState(() {}); // reflect the local quantity change immediately
+  /// The new quantity shows at once; a burst of taps is priced in one request.
+  void _change(CartItem item, int delta) {
+    setState(() {
+      if (delta > 0) {
+        CartStateService.increaseQuantity(item.offeringId, item.extraId);
+      } else {
+        CartStateService.decreaseQuantity(item.offeringId, item.extraId);
+      }
+      _pricing = true;
+      _request++;
+    });
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 500), () => _validateCart(showFullLoader: false));
-  }
-
-  Future<void> _removeItem(ValidatedCartItem item) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Remove item?'),
-        content: Text('Remove "${item.offeringName}" from your cart?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text('Remove', style: AppText.title.copyWith(color: AppColors.danger)),
-          ),
-        ],
-      ),
-    );
-    if (confirm != true) return;
-
-    CartStateService.deleteItem(item.offeringId, item.extraId);
-
-    if (!mounted) return;
-
-    if (CartStateService.items.isEmpty) {
-      setState(() {
-        _summary = null;
-        _loading = false;
-      });
-      return;
+    if (!CartStateService.hasItems()) {
+      _price();
+    } else {
+      _debounce = Timer(const Duration(milliseconds: 500), _price);
     }
-
-    await _validateCart(showFullLoader: false);
   }
+
+  Future<void> _remove(CartItem item) async {
+    final yes = await confirmDialog(
+      context,
+      title: 'Remove this service?',
+      body: '${item.offeringName}, ${item.offeringExtraLabel}',
+      action: 'Remove',
+      destructive: true,
+    );
+    if (!yes || !mounted) return;
+    CartStateService.deleteItem(item.offeringId, item.extraId);
+    await _price();
+  }
+
+  Future<void> _emptyCart() async {
+    final yes = await confirmDialog(
+      context,
+      title: 'Empty the cart?',
+      body: 'Every service in it is removed.',
+      action: 'Empty cart',
+      destructive: true,
+    );
+    if (!yes || !mounted) return;
+    CartStateService.clearCart();
+    await _price();
+  }
+
+  ValidatedCartItem? _priced(CartItem item) => _summary?.items.where((p) => p.offeringId == item.offeringId && p.extraId == item.extraId).firstOrNull;
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Cart')),
-        body: const AppLoader(),
-      );
-    }
-
-    if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Cart')),
-        body: AppErrorView(message: _error!, onRetry: _validateCart),
-      );
-    }
-
     final summary = _summary;
+    final items = CartStateService.items;
 
-    if (summary == null || summary.items.isEmpty) {
+    if (items.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: const Text('Cart')),
-        body: _emptyCart(),
+        body: EmptyState(
+          icon: Icons.shopping_cart_outlined,
+          title: 'Your cart is empty',
+          message: 'Add a service and it will show up here.',
+          action: OutlinedButton(onPressed: () => Navigator.maybePop(context), child: const Text('Find a service')),
+        ),
+      );
+    }
+    if (summary == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Cart')),
+        body: _error == null
+            ? const AppLoader()
+            : AppErrorView(
+                message: _error!,
+                onRetry: _price,
+                secondary: TextButton(onPressed: _emptyCart, child: const Text('Empty the cart')),
+              ),
       );
     }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Cart')),
       bottomNavigationBar: PayBar(
-        label: 'Total payable',
+        label: 'Total',
         amount: summary.finalAmount,
-        cta: 'Proceed to pay',
-        onPressed: () {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => CheckoutScreen(summary: summary)));
-        },
+        cta: 'Choose a time',
+        busy: _pricing,
+        onPressed: _error != null || summary.items.isEmpty
+            ? null
+            : () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => CheckoutScreen(summary: summary))),
       ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          ...summary.items.map((item) => _cartItem(item)),
-          const SizedBox(height: AppSpacing.xs),
-          _summaryCard(summary),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.verified_user_rounded, size: 15, color: AppColors.pine500),
-              const SizedBox(width: 6),
-              Text('Safe & secure payment', style: AppText.caption),
-            ],
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(color: AppColors.dangerSoft, borderRadius: AppRadius.card),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('The total is out of date. ${_error!}', style: AppText.body)),
+                    TextButton(onPressed: _price, child: const Text('Try again')),
+                  ],
+                ),
+              ),
+            ),
+          for (final item in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: _CartItemCard(
+                item: item,
+                priced: _priced(item),
+                pricing: _pricing || _error != null,
+                onChange: (delta) => _change(item, delta),
+                onRemove: () => _remove(item),
+              ),
+            ),
+          AppCard(
+            child: Column(
+              children: [
+                _TotalRow('Services', summary.itemTotal),
+                _TotalRow('Tax', summary.totalTax),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: Divider(),
+                ),
+                _TotalRow('Total', summary.finalAmount, strong: true),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _emptyCart() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xxl),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              decoration: const BoxDecoration(color: AppColors.pine50, shape: BoxShape.circle),
-              child: const Icon(Icons.shopping_cart_outlined, color: AppColors.pine600, size: 36),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text('Your cart is empty', style: AppText.h2),
-            const SizedBox(height: AppSpacing.sm),
-            Text('Add a service to get started.', textAlign: TextAlign.center, style: AppText.bodyMuted),
-            const SizedBox(height: AppSpacing.xl),
-            OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Browse services')),
-          ],
-        ),
-      ),
-    );
-  }
+class _CartItemCard extends StatelessWidget {
+  final CartItem item;
+  final ValidatedCartItem? priced;
+  final bool pricing;
+  final ValueChanged<int> onChange;
+  final VoidCallback onRemove;
 
-  Widget _cartItem(ValidatedCartItem item) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.md),
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.stone),
-      ),
+  const _CartItemCard({required this.item, required this.priced, required this.pricing, required this.onChange, required this.onRemove});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.sm, AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -224,108 +237,90 @@ class _CartScreenState extends State<CartScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(item.offeringName, style: AppText.title.copyWith(fontSize: 16)),
-              ),
-              InkWell(
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-                onTap: () => _removeItem(item),
-                child: const Padding(
-                  padding: EdgeInsets.all(AppSpacing.md),
-                  child: Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.slate),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.offeringName, style: AppText.title),
+                      Text(item.offeringExtraLabel, style: AppText.bodyMuted),
+                    ],
+                  ),
                 ),
               ),
+              IconButton(
+                tooltip: 'Remove ${item.offeringName}',
+                onPressed: onRemove,
+                icon: const Icon(Icons.delete_outline, color: AppColors.muted),
+              ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(item.offeringExtraLabel, style: AppText.bodyMuted),
           const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              _Stepper(quantity: item.quantity, onAdd: () => _bumpQuantity(item, 1), onRemove: () => _bumpQuantity(item, -1)),
-              const Spacer(),
-              Text(formatCurrency(item.finalPrice), style: AppText.mono(16, w: FontWeight.w600)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _summaryCard(CartSummary summary) {
-    Widget row(String label, String value, {bool bold = false}) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Row(
-          children: [
-            Text(label, style: bold ? AppText.title.copyWith(fontSize: 16) : AppText.bodyMuted),
-            const Spacer(),
-            Text(
-              value,
-              style: AppText.mono(bold ? 17 : 14, w: bold ? FontWeight.w600 : FontWeight.w500, color: bold ? AppColors.ink : AppColors.slate),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.only(right: AppSpacing.sm),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: AppSpacing.sm,
+              children: [
+                _Stepper(quantity: item.quantity, name: item.offeringName, onChange: onChange),
+                Text(
+                  priced == null ? 'Not available' : formatCurrency(priced!.totalPrice),
+                  style: AppText.figures(17, color: pricing ? AppColors.muted : AppColors.ink),
+                ),
+              ],
             ),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(color: AppColors.sand, borderRadius: BorderRadius.circular(AppRadius.lg)),
-      child: Column(
-        children: [
-          row('Item total', formatCurrency(summary.itemTotal)),
-          row('Taxes & fees', formatCurrency(summary.totalTax)),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
-            child: Divider(),
           ),
-          row('Total', formatCurrency(summary.finalAmount), bold: true),
         ],
       ),
     );
   }
 }
 
-/// Compact pill quantity stepper.
 class _Stepper extends StatelessWidget {
   final int quantity;
-  final VoidCallback onAdd;
-  final VoidCallback onRemove;
-  const _Stepper({required this.quantity, required this.onAdd, required this.onRemove});
+  final String name;
+  final ValueChanged<int> onChange;
+  const _Stepper({required this.quantity, required this.name, required this.onChange});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.pine50,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: AppColors.pine200),
+        borderRadius: AppRadius.card,
+        border: Border.all(color: AppColors.lineStrong),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _btn(Icons.remove_rounded, onRemove),
-          SizedBox(
-            width: 32,
-            child: Text(
-              '$quantity',
-              textAlign: TextAlign.center,
-              style: AppText.title.copyWith(color: AppColors.pine700),
-            ),
+          IconButton(tooltip: 'One less $name', onPressed: () => onChange(-1), icon: const Icon(Icons.remove, size: 20)),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 28),
+            child: Text('$quantity', textAlign: TextAlign.center, style: AppText.figures(17)),
           ),
-          _btn(Icons.add_rounded, onAdd),
+          IconButton(tooltip: 'One more $name', onPressed: () => onChange(1), icon: const Icon(Icons.add, size: 20)),
         ],
       ),
     );
   }
+}
 
-  Widget _btn(IconData icon, VoidCallback onTap) {
-    return InkWell(
-      customBorder: const CircleBorder(),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Icon(icon, size: 18, color: AppColors.pine700),
+class _TotalRow extends StatelessWidget {
+  final String label;
+  final int amount;
+  final bool strong;
+  const _TotalRow(this.label, this.amount, {this.strong = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: strong ? AppText.h2 : AppText.body)),
+          Text(formatCurrency(amount), style: AppText.figures(strong ? 20 : 16)),
+        ],
       ),
     );
   }

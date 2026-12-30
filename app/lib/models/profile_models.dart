@@ -1,3 +1,5 @@
+import '../core/utils/json_utils.dart';
+
 /// The logged-in user's profile.
 ///
 /// Shaped to match the app's backend envelope conventions (defensive
@@ -25,12 +27,12 @@ class UserProfile {
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     return UserProfile(
-      id: json['id'] ?? '',
-      name: json['name'] ?? '',
-      mobileNumber: json['mobileNumber'] ?? '',
-      email: json['email'] ?? '',
-      mobileVerified: json['mobileVerified'] ?? false,
-      memberSince: json['memberSince'] ?? '',
+      id: asString(json['id']),
+      name: asString(json['name']),
+      mobileNumber: asString(json['mobileNumber']),
+      email: asString(json['email']),
+      mobileVerified: json['mobileVerified'] == true,
+      memberSince: asString(json['memberSince']),
     );
   }
 

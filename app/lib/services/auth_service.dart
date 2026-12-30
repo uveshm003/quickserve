@@ -1,7 +1,9 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class AuthService {
-  static const _storage = FlutterSecureStorage();
+  // If Android can no longer decrypt the store (after a restore onto a new phone), start it afresh
+  // instead of failing on every read.
+  static const _storage = FlutterSecureStorage(aOptions: AndroidOptions(resetOnError: true));
   static const _accessTokenKey = 'access_token';
   static const _refreshTokenKey = 'refresh_token';
   static const _onboardingSeenKey = 'onboarding_seen';
@@ -26,7 +28,7 @@ class AuthService {
     return await _storage.read(key: _accessTokenKey);
   }
 
-  // ── Read refresh token (for future token refresh logic) ───────────────────
+  // ── Read refresh token (used when the access token has expired) ───────────────────
   static Future<String?> getRefreshToken() async {
     return await _storage.read(key: _refreshTokenKey);
   }
@@ -41,19 +43,5 @@ class AuthService {
   static Future<void> clearTokens() async {
     await _storage.delete(key: _accessTokenKey);
     await _storage.delete(key: _refreshTokenKey);
-  }
-
-  /// Call after every authenticated request. On 401 it clears the session and
-  /// throws a recognizable "Session expired" error the UI routes to login on.
-  ///
-  /// Superseded by centralized 401/403 handling in `ApiClient`
-  /// (`core/network/api_client.dart`), which throws `SessionExpiredException`.
-  /// Kept temporarily for any out-of-band callers; remove in a follow-up.
-  @Deprecated('Handled centrally by ApiClient; will be removed.')
-  static Future<void> throwIfUnauthorized(int statusCode) async {
-    if (statusCode == 401 || statusCode == 403) {
-      await clearTokens();
-      throw Exception('Session expired. Please login again.');
-    }
   }
 }

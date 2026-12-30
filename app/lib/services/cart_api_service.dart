@@ -10,6 +10,6 @@ class CartApiService {
       query: {'city': LocationService.city, 'pincode': LocationService.pincode},
       body: items.map((e) => e.toJson()).toList(),
     );
-    return CartSummary.fromJson(res.unwrapData(fallback: 'Cart validation failed'));
+    return CartSummary.fromJson(res.unwrapData(fallback: 'Could not price your cart'));
   }
 }

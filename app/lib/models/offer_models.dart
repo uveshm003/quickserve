@@ -1,3 +1,5 @@
+import '../core/utils/json_utils.dart';
+
 /// A promotional offer / coupon shown on the Offers tab.
 ///
 /// Defensive `fromJson` matching the app's conventions, so the mock in
@@ -28,12 +30,12 @@ class Offer {
 
   factory Offer.fromJson(Map<String, dynamic> json) {
     return Offer(
-      id: json['id'] ?? '',
-      title: json['title'] ?? '',
-      description: json['description'] ?? '',
-      code: json['code'] ?? '',
-      discountLabel: json['discountLabel'] ?? '',
-      validTill: json['validTill'] ?? '',
+      id: asString(json['id']),
+      title: asString(json['title']),
+      description: asString(json['description']),
+      code: asString(json['code']),
+      discountLabel: asString(json['discountLabel']),
+      validTill: asString(json['validTill']),
     );
   }
 }

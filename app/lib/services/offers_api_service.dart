@@ -10,7 +10,7 @@ import '../models/offer_models.dart';
 /// static Future<List<Offer>> fetchOffers() async {
 ///   final res = await ApiClient.instance.get('/offers');
 ///   final list = res.unwrapData(fallback: 'Failed to load offers')['items'] as List? ?? [];
-///   return list.map((e) => Offer.fromJson(e)).toList();
+///   return list.map(Offer.fromJson).toList();
 /// }
 /// ```
 ///
@@ -19,14 +19,18 @@ class OffersApiService {
   static Future<List<Offer>> fetchOffers() async {
     await Future<void>.delayed(const Duration(milliseconds: 400));
 
-    return const [
+    // Sample dates move with today, so the offers never show as long expired.
+    final now = DateTime.now();
+    String endOfMonth(int ahead) => DateTime(now.year, now.month + ahead + 1, 0).toIso8601String();
+
+    return [
       {
         'id': 'off_welcome',
         'title': 'Welcome offer',
         'description': 'Flat 20% off on your first home service booking.',
         'code': 'WELCOME20',
         'discountLabel': '20% OFF',
-        'validTill': '2026-07-31',
+        'validTill': endOfMonth(1),
       },
       {
         'id': 'off_ac',
@@ -34,7 +38,7 @@ class OffersApiService {
         'description': '₹150 off on AC service & repair.',
         'code': 'COOL150',
         'discountLabel': '₹150 OFF',
-        'validTill': '2026-07-15',
+        'validTill': endOfMonth(0),
       },
       {
         'id': 'off_clean',
@@ -42,8 +46,8 @@ class OffersApiService {
         'description': '15% off on deep cleaning, no minimum.',
         'code': 'SHINE15',
         'discountLabel': '15% OFF',
-        'validTill': '2026-08-10',
+        'validTill': endOfMonth(2),
       },
-    ].map((e) => Offer.fromJson(e)).toList();
+    ].map(Offer.fromJson).toList();
   }
 }

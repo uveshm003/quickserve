@@ -1,20 +1,23 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+
 import '../network/api_exception.dart';
 
 /// Turns any caught error into clean, user-facing text.
 ///
 /// [ApiException.message] is already clean. Everything else falls back to
-/// `toString()`, which for common Dart exceptions is prefixed with the type
-/// name followed by "Exception: " *inside* the message (e.g.
-/// `SocketException: Failed host lookup: ...`) — stripping that substring
-/// with an unanchored `replaceFirst` mangles the text instead of cleaning it.
-/// This only strips a literal leading "Exception: " prefix.
+/// `toString()` without a leading "Exception: ".
 String friendlyMessage(Object error) {
   if (error is ApiException) return error.message;
-  if (error is SocketException) return "Couldn't reach QuickServe — check your connection and try again.";
-  if (error is TimeoutException) return 'That took too long — check your connection and try again.';
+  if (error is TimeoutException) return 'That took too long. Check your connection and try again.';
+  if (error is SocketException || error is http.ClientException || error is HandshakeException) {
+    return 'Could not reach QuickServe. Check your connection and try again.';
+  }
+  // Programming and platform errors say nothing useful to the person using the app.
+  if (error is Error || error is PlatformException || error is FormatException) return 'Something went wrong on our side. Try again in a moment.';
 
   final text = error.toString();
   return text.startsWith('Exception: ') ? text.substring('Exception: '.length) : text;

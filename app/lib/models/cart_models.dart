@@ -1,11 +1,23 @@
+import '../core/utils/json_utils.dart';
+
 class CartItem {
   final String offeringId;
   final String offeringName;
   final String offeringExtraLabel;
   final String extraId;
+
+  /// Menu price, for the running total before the server prices the cart. Not sent.
+  final int unitPrice;
   int quantity;
 
-  CartItem({required this.offeringId, required this.offeringName, required this.offeringExtraLabel, required this.extraId, required this.quantity});
+  CartItem({
+    required this.offeringId,
+    required this.offeringName,
+    required this.offeringExtraLabel,
+    required this.extraId,
+    required this.unitPrice,
+    required this.quantity,
+  });
 
   Map<String, dynamic> toJson() {
     return {
@@ -43,15 +55,15 @@ class ValidatedCartItem {
 
   factory ValidatedCartItem.fromJson(Map<String, dynamic> json) {
     return ValidatedCartItem(
-      offeringId: json['offeringId'] ?? '',
-      offeringName: json['offeringName'] ?? '',
-      offeringExtraLabel: json['offeringExtraLabel'] ?? '',
-      extraId: json['extraId'] ?? '',
-      quantity: json['quantity'] ?? 0,
-      unitPrice: json['unitPrice'] ?? 0,
-      totalPrice: json['totalPrice'] ?? 0,
-      tax: json['tax'] ?? 0,
-      finalPrice: json['finalPrice'] ?? 0,
+      offeringId: asString(json['offeringId']),
+      offeringName: asString(json['offeringName']),
+      offeringExtraLabel: asString(json['offeringExtraLabel']),
+      extraId: asString(json['extraId']),
+      quantity: asInt(json['quantity']),
+      unitPrice: asInt(json['unitPrice']),
+      totalPrice: asInt(json['totalPrice']),
+      tax: asInt(json['tax']),
+      finalPrice: asInt(json['finalPrice']),
     );
   }
 }
@@ -66,10 +78,10 @@ class CartSummary {
 
   factory CartSummary.fromJson(Map<String, dynamic> json) {
     return CartSummary(
-      items: (json['items'] as List? ?? []).map((e) => ValidatedCartItem.fromJson(e)).toList(),
-      itemTotal: json['itemTotal'] ?? 0,
-      totalTax: json['totalTax'] ?? 0,
-      finalAmount: json['finalAmount'] ?? 0,
+      items: asListOf(json['items'], ValidatedCartItem.fromJson),
+      itemTotal: asInt(json['itemTotal']),
+      totalTax: asInt(json['totalTax']),
+      finalAmount: asInt(json['finalAmount']),
     );
   }
 }

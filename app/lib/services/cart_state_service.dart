@@ -16,7 +16,13 @@ class CartStateService {
     return items.fold(0, (sum, item) => sum + item.quantity);
   }
 
-  static Future<void> clearCart() async {
+  /// Menu prices, before tax. The server's own total replaces it in the cart.
+  static int subtotal() => items.fold(0, (sum, item) => sum + item.unitPrice * item.quantity);
+
+  /// How many of an offering are in the cart, across its packages.
+  static int countOf(String offeringId) => items.where((i) => i.offeringId == offeringId).fold(0, (sum, i) => sum + i.quantity);
+
+  static void clearCart() {
     items.clear();
     summary = null;
     currentSubcategoryId = null;
@@ -46,7 +52,16 @@ class CartStateService {
       return;
     }
 
-    items.add(CartItem(offeringId: offering.id, offeringName: offering.name, offeringExtraLabel: extra.label, extraId: extra.priceId, quantity: 1));
+    items.add(
+      CartItem(
+        offeringId: offering.id,
+        offeringName: offering.name,
+        offeringExtraLabel: extra.label,
+        extraId: extra.priceId,
+        unitPrice: extra.price,
+        quantity: 1,
+      ),
+    );
   }
 
   static void increaseQuantity(String offeringId, String extraId) {

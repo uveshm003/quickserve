@@ -1,3 +1,5 @@
+import '../core/utils/json_utils.dart';
+
 class MenuResponse {
   final String subcategoryId;
   final List<MenuOffering> offerings;
@@ -5,10 +7,7 @@ class MenuResponse {
   MenuResponse({required this.subcategoryId, required this.offerings});
 
   factory MenuResponse.fromJson(Map<String, dynamic> json) {
-    return MenuResponse(
-      subcategoryId: json['subcategoryId'] ?? '',
-      offerings: (json['offerings'] as List? ?? []).map((e) => MenuOffering.fromJson(e)).toList(),
-    );
+    return MenuResponse(subcategoryId: asString(json['subcategoryId']), offerings: asListOf(json['offerings'], MenuOffering.fromJson));
   }
 }
 
@@ -37,15 +36,15 @@ class MenuOffering {
 
   factory MenuOffering.fromJson(Map<String, dynamic> json) {
     return MenuOffering(
-      id: json['id'] ?? '',
-      name: json['name'] ?? '',
-      description: json['description'] ?? '',
-      imageUrl: json['imageUrl'] ?? '',
-      rating: (json['rating'] as num?)?.toDouble() ?? 0,
-      bookingCount: (json['bookingCount'] as num?)?.toInt() ?? 0,
-      bookingLabel: json['bookingLabel'] ?? '',
-      extras: (json['extras'] as List? ?? []).map((e) => ExtraOption.fromJson(e)).toList(),
-      offeringContent: OfferingContent.fromJson(json['offeringContent'] ?? {'sections': []}),
+      id: asString(json['id']),
+      name: asString(json['name']),
+      description: asString(json['description']),
+      imageUrl: asString(json['imageUrl']),
+      rating: asDouble(json['rating']),
+      bookingCount: asInt(json['bookingCount']),
+      bookingLabel: asString(json['bookingLabel']),
+      extras: asListOf(json['extras'], ExtraOption.fromJson),
+      offeringContent: OfferingContent.fromJson(asJson(json['offeringContent'])),
     );
   }
 }
@@ -60,10 +59,10 @@ class ExtraOption {
 
   factory ExtraOption.fromJson(Map<String, dynamic> json) {
     return ExtraOption(
-      label: json['label'] ?? '',
-      priceId: json['priceId'] ?? '',
-      price: (json['price'] as num?)?.toInt() ?? 0,
-      duration: (json['duration'] as num?)?.toInt() ?? 0,
+      label: asString(json['label']),
+      priceId: asString(json['priceId']),
+      price: asInt(json['price']),
+      duration: asInt(json['duration']),
     );
   }
 }
@@ -74,7 +73,7 @@ class OfferingContent {
   OfferingContent({required this.sections});
 
   factory OfferingContent.fromJson(Map<String, dynamic> json) {
-    return OfferingContent(sections: (json['sections'] as List? ?? []).map((e) => ContentSection.fromJson(e)).toList());
+    return OfferingContent(sections: asListOf(json['sections'], ContentSection.fromJson));
   }
 }
 
@@ -82,11 +81,16 @@ class ContentSection {
   final String type;
   final String title;
   final dynamic items;
-  final String? disclaimer;
+  final String disclaimer;
 
-  ContentSection({required this.type, required this.title, required this.items, this.disclaimer});
+  ContentSection({required this.type, required this.title, required this.items, this.disclaimer = ''});
 
   factory ContentSection.fromJson(Map<String, dynamic> json) {
-    return ContentSection(type: json['type'] ?? '', title: json['title'] ?? '', items: json['items'], disclaimer: json['disclaimer']);
+    return ContentSection(
+      type: asString(json['type']),
+      title: asString(json['title']),
+      items: json['items'],
+      disclaimer: asString(json['disclaimer']),
+    );
   }
 }

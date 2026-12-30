@@ -39,7 +39,15 @@ class _HomeShellState extends State<HomeShell> {
         onSelect: _select,
         child: IndexedStack(
           index: _index,
-          children: const [HomeScreen(), BookingsScreen(), SearchScreen(autofocus: false), OffersScreen(), ProfileScreen()],
+          // Each tab shows its own messages. A shared messenger would put a message on all five at
+          // once, which breaks the next page transition.
+          children: const [
+            ScaffoldMessenger(child: HomeScreen()),
+            ScaffoldMessenger(child: BookingsScreen()),
+            ScaffoldMessenger(child: SearchScreen(autofocus: false)),
+            ScaffoldMessenger(child: OffersScreen()),
+            ScaffoldMessenger(child: ProfileScreen()),
+          ],
         ),
       ),
     );

@@ -1,3 +1,5 @@
+import '../core/utils/json_utils.dart';
+
 /// A saved payment instrument shown on the Payment Methods screen.
 ///
 /// Defensive `fromJson`, swap-ready for a real saved-methods endpoint.
@@ -16,11 +18,11 @@ class SavedPaymentMethod {
 
   factory SavedPaymentMethod.fromJson(Map<String, dynamic> json) {
     return SavedPaymentMethod(
-      id: json['id'] ?? '',
-      type: json['type'] ?? '',
-      title: json['title'] ?? '',
-      subtitle: json['subtitle'] ?? '',
-      isDefault: json['isDefault'] ?? false,
+      id: asString(json['id']),
+      type: asString(json['type']),
+      title: asString(json['title']),
+      subtitle: asString(json['subtitle']),
+      isDefault: json['isDefault'] == true,
     );
   }
 }

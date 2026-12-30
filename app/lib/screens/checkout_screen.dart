@@ -2,14 +2,27 @@ import 'package:flutter/material.dart';
 
 import '../core/constants/api_constants.dart';
 import '../core/network/api_exception.dart';
+import '../core/session.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/error_utils.dart';
+import '../core/utils/format_utils.dart';
+import '../models/booking_models.dart';
 import '../models/cart_models.dart';
+import '../models/order_models.dart';
 import '../models/payment_models.dart';
+import '../services/booking_api_service.dart';
+import '../services/cart_state_service.dart';
 import '../services/order_api_service.dart';
 import '../services/payment_api_service.dart';
 import '../services/razorpay_service.dart';
+import '../widgets/app_card.dart';
+import '../widgets/app_feedback.dart';
+import '../widgets/app_states.dart';
 import '../widgets/pay_bar.dart';
+import 'order_placed_screen.dart';
+
+/// The soonest a visit can be booked for.
+const Duration minimumNotice = Duration(hours: 1);
 
 class CheckoutScreen extends StatefulWidget {
   final CartSummary summary;
@@ -21,16 +34,16 @@ class CheckoutScreen extends StatefulWidget {
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  bool _loading = true;
-  bool _placingOrder = false;
-
-  List<PaymentOption> _options = [];
-
-  String? _selectedPayment;
-
+  List<PaymentOption>? _options;
+  String? _error;
+  String? _payment;
   bool _autoAssign = true;
+  bool _placing = false;
+  late DateTime _time = _defaultTime();
 
-  DateTime _scheduledTime = DateTime.now().add(const Duration(hours: 2));
+  /// An order that was placed but not paid for. Trying again with the same choices pays for this
+  /// one instead of placing a second.
+  (PlacedOrder, String)? _unpaid;
 
   @override
   void initState() {
@@ -38,278 +51,216 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _loadPayments();
   }
 
+  /// Two hours from now, on the next quarter hour.
+  static DateTime _defaultTime() {
+    final t = DateTime.now().add(const Duration(hours: 2));
+    return DateTime(t.year, t.month, t.day, t.hour, (t.minute / 15).ceil() * 15);
+  }
+
   Future<void> _loadPayments() async {
+    setState(() {
+      _error = null;
+      _options = null;
+    });
     try {
       final options = await PaymentApiService.getPaymentOptions();
-
       if (!mounted) return;
-
       setState(() {
         _options = options;
-
-        if (options.isNotEmpty) {
-          _selectedPayment = options.first.code;
-        }
-
-        _loading = false;
+        _payment = options.where((o) => o.enabled).firstOrNull?.code;
       });
     } on SessionExpiredException {
-      if (mounted) {
-        Navigator.pushNamedAndRemoveUntil(context, '/login', (r) => false);
-      }
+      if (mounted) goToLogin(context);
     } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyMessage(e))));
-
-      setState(() {
-        _loading = false;
-      });
+      if (mounted) setState(() => _error = friendlyMessage(e));
     }
   }
 
-  Future<void> _pickDateTime() async {
+  bool _tooSoon(DateTime t) => t.isBefore(DateTime.now().add(minimumNotice));
+
+  Future<void> _pickTime() async {
+    final now = DateTime.now();
     final date = await showDatePicker(
       context: context,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 30)),
-      initialDate: _scheduledTime,
+      firstDate: now,
+      lastDate: DateTime(now.year, now.month, now.day + 30),
+      initialDate: _time.isBefore(now) ? now : _time,
     );
-
     if (date == null || !mounted) return;
 
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_scheduledTime));
+    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_time));
+    if (time == null || !mounted) return;
 
-    if (time == null) return;
-
-    setState(() {
-      _scheduledTime = DateTime(date.year, date.month, date.day, time.hour, time.minute);
-    });
+    final picked = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    if (_tooSoon(picked)) {
+      showMessage(context, 'Pick a time at least an hour from now.');
+      return;
+    }
+    setState(() => _time = picked);
   }
 
-  bool get _isCod {
-    final p = _selectedPayment?.toLowerCase() ?? '';
+  bool get _isCash {
+    final p = (_payment ?? '').toLowerCase();
     return p.contains('cod') || p.contains('cash');
   }
 
-  /// Defensively pull Razorpay order details out of the placeOrder response,
-  /// checking the common shapes a backend might use. Falls back to the
-  /// configured key and the cart total when fields are absent.
-  ({String key, String? orderId, int amountPaise}) _razorpayDetails(Map<String, dynamic> response) {
-    // Look one level deep into a nested `data`/`payment` object too.
-    final nested = <Map<String, dynamic>>[
-      response,
-      if (response['data'] is Map<String, dynamic>) response['data'],
-      if (response['payment'] is Map<String, dynamic>) response['payment'],
-    ];
-    String? pick(List<String> keys) {
-      for (final m in nested) {
-        for (final k in keys) {
-          final v = m[k];
-          if (v != null) return v.toString();
-        }
-      }
-      return null;
-    }
-
-    final orderId = pick(['razorpayOrderId', 'razorpay_order_id', 'rzpOrderId']);
-    final key = pick(['razorpayKeyId', 'razorpayKey', 'key', 'rzpKey']) ?? RazorpayConfig.keyId;
-    final amountStr = pick(['amount', 'amountPayable', 'razorpayAmount']);
-    final amountPaise = int.tryParse(amountStr ?? '') ?? (widget.summary.finalAmount * 100).round();
-    return (key: key, orderId: orderId, amountPaise: amountPaise);
-  }
-
   Future<void> _placeOrder() async {
-    if (_selectedPayment == null) return;
+    final payment = _payment;
+    if (payment == null || _placing) return;
+    if (_tooSoon(_time)) {
+      showMessage(context, 'That time is too close now. Pick a later one.');
+      return;
+    }
 
-    setState(() => _placingOrder = true);
+    setState(() => _placing = true);
     try {
-      // Backend creates the order (and, for online methods, the Razorpay order).
-      final response = await OrderApiService.placeOrder(scheduledTime: _scheduledTime, paymentMethod: _selectedPayment!, autoAssign: _autoAssign);
+      final choices = '$_time|$payment|$_autoAssign';
+      final unpaid = _unpaid;
+      final order = unpaid != null && unpaid.$2 == choices
+          ? unpaid.$1
+          : await OrderApiService.placeOrder(summary: widget.summary, scheduledTime: _time, paymentMethod: payment, autoAssign: _autoAssign);
 
-      // Online methods → open Razorpay before confirming success.
-      if (!_isCod) {
-        final pay = _razorpayDetails(response);
-        if (pay.key.isEmpty) {
-          throw Exception('Razorpay key not configured. Pass --dart-define=RAZORPAY_KEY_ID=…');
-        }
-        final service = RazorpayService();
-        final result = await service.open(keyId: pay.key, amountPaise: pay.amountPaise, orderId: pay.orderId, description: 'QuickServe booking');
-        service.dispose();
-
-        if (!result.success) {
-          if (!mounted) return;
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(result.error ?? 'Payment cancelled')));
-          return;
-        }
-        // TODO(backend): verify result.paymentId/orderId/signature server-side.
+      if (order.paymentRequired ?? !_isCash) {
+        _unpaid = (order, choices);
+        final paid = await _pay(order);
+        if (!mounted || !paid) return;
       }
-
       if (!mounted) return;
-      _showOrderPlaced(response['orderId']?.toString());
+      _finish(order, payment);
     } on SessionExpiredException {
-      if (mounted) {
-        Navigator.pushNamedAndRemoveUntil(context, '/login', (r) => false);
-      }
+      if (mounted) goToLogin(context);
     } catch (e) {
-      if (!mounted) return;
-      final msg = friendlyMessage(e);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(msg)));
+      if (mounted) showMessage(context, friendlyMessage(e));
     } finally {
-      if (mounted) setState(() => _placingOrder = false);
+      if (mounted) setState(() => _placing = false);
     }
   }
 
-  void _showOrderPlaced(String? orderId) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        icon: Container(
-          width: 56,
-          height: 56,
-          decoration: const BoxDecoration(color: AppColors.pine500, shape: BoxShape.circle),
-          child: const Icon(Icons.check_rounded, color: Colors.white, size: 30),
-        ),
-        title: const Text('Booking confirmed'),
-        content: Text(orderId == null ? 'Your order has been placed.' : 'Order ID: $orderId', textAlign: TextAlign.center, style: AppText.bodyMuted),
-        actions: [
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () {
-                Navigator.pop(context);
-                Navigator.popUntil(context, (route) => route.isFirst);
-              },
-              child: const Text('Done'),
-            ),
-          ),
-        ],
-      ),
-    );
+  /// Opens Razorpay. The backend confirms the payment through its webhook.
+  Future<bool> _pay(PlacedOrder order) async {
+    final key = order.razorpayKey.isEmpty ? RazorpayConfig.keyId : order.razorpayKey;
+    if (key.isEmpty) throw const ApiException('Online payment is not set up yet. Choose cash instead.');
+
+    final amount = order.finalAmount > 0 ? order.finalAmount : widget.summary.finalAmount;
+    final razorpay = RazorpayService();
+    try {
+      final result = await razorpay.open(
+        keyId: key,
+        amountPaise: amount * 100,
+        orderId: order.razorpayOrderId.isEmpty ? null : order.razorpayOrderId,
+        description: 'QuickServe booking',
+      );
+      if (!result.success && mounted) showMessage(context, result.error ?? 'Payment cancelled');
+      return result.success;
+    } finally {
+      razorpay.dispose();
+    }
   }
 
-  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-  String _formatSchedule(DateTime dt) {
-    final h = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-    final ampm = dt.hour < 12 ? 'AM' : 'PM';
-    final m = dt.minute.toString().padLeft(2, '0');
-    return '${_weekdays[dt.weekday - 1]}, ${dt.day} ${_months[dt.month - 1]}'
-        ' · $h:$m $ampm';
+  void _finish(PlacedOrder order, String payment) {
+    final items = widget.summary.items;
+    final booking = Booking(
+      id: order.orderId,
+      serviceName: items.length == 1 ? items.first.offeringName : '${items.first.offeringName} and ${items.length - 1} more',
+      status: BookingStatus.confirmed,
+      scheduledTime: _time.toIso8601String(),
+      itemCount: items.fold(0, (sum, i) => sum + i.quantity),
+      finalAmount: order.finalAmount > 0 ? order.finalAmount : widget.summary.finalAmount,
+      paymentMethod: payment,
+    );
+    BookingApiService.recordPlaced(booking);
+    CartStateService.clearCart();
+    // Leaves nothing to go back to, so the same order cannot be placed twice.
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => OrderPlacedScreen(booking: booking, payOnVisit: _isCash),
+      ),
+      (route) => route.isFirst,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Checkout')),
-        body: const Center(child: CircularProgressIndicator()),
-      );
-    }
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Checkout')),
-      bottomNavigationBar: PayBar(
-        label: 'Total payable',
-        amount: widget.summary.finalAmount,
-        cta: _placingOrder ? 'Placing order…' : 'Place order',
-        busy: _placingOrder,
-        onPressed: _placeOrder,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          _sectionTitle('When should we come?'),
-          const SizedBox(height: AppSpacing.sm),
-          InkWell(
-            onTap: _pickDateTime,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            child: Container(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(color: AppColors.stone),
+    final options = _options;
+    return PopScope(
+      // The order is already on its way to the server.
+      canPop: !_placing,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Book your visit')),
+        bottomNavigationBar: options == null
+            ? null
+            : PayBar(
+                label: 'Total',
+                amount: widget.summary.finalAmount,
+                cta: _isCash || _payment == null ? 'Place order' : 'Pay and book',
+                busy: _placing,
+                onPressed: _payment == null ? null : _placeOrder,
               ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(color: AppColors.pine50, borderRadius: BorderRadius.circular(AppRadius.sm)),
-                    child: const Icon(Icons.event_rounded, color: AppColors.pine600, size: 22),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Scheduled time', style: AppText.caption),
-                        const SizedBox(height: 2),
-                        Text(_formatSchedule(_scheduledTime), style: AppText.title),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right_rounded, color: AppColors.slate),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          _sectionTitle('Payment method'),
-          const SizedBox(height: AppSpacing.sm),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: AppColors.stone),
-            ),
-            child: RadioGroup<String>(
-              groupValue: _selectedPayment,
-              onChanged: (value) => setState(() => _selectedPayment = value),
-              child: Column(
-                children: [
-                  for (var j = 0; j < _options.length; j++) ...[
-                    if (j > 0) const Divider(height: 1, indent: AppSpacing.lg),
-                    RadioListTile<String>(
-                      value: _options[j].code,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                      activeColor: AppColors.pine500,
-                      title: Text(_options[j].displayName, style: AppText.title),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: AppColors.stone),
-            ),
-            child: SwitchListTile(
-              value: _autoAssign,
-              contentPadding: EdgeInsets.zero,
-              activeThumbColor: Colors.white,
-              activeTrackColor: AppColors.pine500,
-              title: Text('Auto-assign a professional', style: AppText.title),
-              subtitle: Text('We pick the best-rated pro for your slot', style: AppText.caption),
-              onChanged: (value) => setState(() => _autoAssign = value),
-            ),
-          ),
-        ],
+        body: _error != null
+            ? AppErrorView(message: _error!, onRetry: _loadPayments)
+            : options == null
+            ? const AppLoader()
+            : AbsorbPointer(absorbing: _placing, child: _form(options)),
       ),
     );
   }
 
-  Widget _sectionTitle(String text) => Text(text, style: AppText.h2.copyWith(fontSize: 16));
+  Widget _form(List<PaymentOption> options) => ListView(
+    padding: const EdgeInsets.all(AppSpacing.lg),
+    children: [
+      Text('When should we come?', style: AppText.h2),
+      const SizedBox(height: AppSpacing.md),
+      AppCard(
+        onTap: _pickTime,
+        child: Row(
+          children: [
+            const IconPlate(Icons.event_outlined),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(child: Text(formatVisit(_time), style: AppText.title)),
+            const SizedBox(width: AppSpacing.sm),
+            Text('Change', style: AppText.title.copyWith(decoration: TextDecoration.underline)),
+          ],
+        ),
+      ),
+      const SizedBox(height: AppSpacing.xxl),
+      Text('How will you pay?', style: AppText.h2),
+      const SizedBox(height: AppSpacing.md),
+      if (options.isEmpty)
+        Text('There is no way to pay right now. Try again later.', style: AppText.bodyMuted)
+      else
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: RadioGroup<String>(
+            groupValue: _payment,
+            onChanged: (value) => setState(() => _payment = value),
+            child: Column(
+              children: [
+                for (final (i, option) in options.indexed) ...[
+                  if (i > 0) const Divider(),
+                  RadioListTile<String>(
+                    value: option.code,
+                    enabled: option.enabled,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                    title: Text(option.displayName, style: AppText.title.copyWith(color: option.enabled ? AppColors.ink : AppColors.muted)),
+                    subtitle: option.enabled ? null : const Text('Not available right now'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      const SizedBox(height: AppSpacing.xxl),
+      AppCard(
+        padding: EdgeInsets.zero,
+        child: SwitchListTile(
+          value: _autoAssign,
+          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          title: Text('Choose the professional for me', style: AppText.title),
+          subtitle: Text('We send the best rated one who is free', style: AppText.caption),
+          onChanged: (value) => setState(() => _autoAssign = value),
+        ),
+      ),
+    ],
+  );
 }

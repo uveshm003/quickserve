@@ -60,7 +60,7 @@ class RazorpayService {
       'name': name,
       'description': description,
       'order_id': ?orderId,
-      'theme': {'color': '#137E5E'}, // QuickServe pine
+      'theme': {'color': '#17181A'}, // AppColors.ink
       'prefill': {if (contact != null && contact.isNotEmpty) 'contact': contact, if (email != null && email.isNotEmpty) 'email': email},
     };
 
@@ -77,13 +77,15 @@ class RazorpayService {
   }
 
   void _onError(PaymentFailureResponse r) {
-    _complete(RazorpayResult(success: false, error: r.message ?? 'Payment failed (code ${r.code})'));
+    // The SDK's own message is often raw JSON, so say it plainly.
+    final cancelled = r.code == Razorpay.PAYMENT_CANCELLED;
+    _complete(RazorpayResult(success: false, error: cancelled ? 'Payment cancelled' : 'The payment did not go through'));
   }
 
   void _onExternalWallet(ExternalWalletResponse r) {
-    // The user chose an external wallet; the actual result still arrives via
-    // the success/error events, so just record the wallet name.
-    _complete(RazorpayResult(success: false, walletName: r.walletName));
+    // Razorpay hands external wallets back to the app to complete, which it does not support.
+    final wallet = r.walletName ?? 'That wallet';
+    _complete(RazorpayResult(success: false, walletName: r.walletName, error: '$wallet is not supported yet. Pick another way to pay.'));
   }
 
   void _complete(RazorpayResult result) {

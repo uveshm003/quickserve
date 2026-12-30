@@ -9,6 +9,8 @@ import 'package:quick_serve_flutter/screens/search_screen.dart';
 import 'package:quick_serve_flutter/screens/home_shell.dart';
 import 'package:quick_serve_flutter/widgets/app_bottom_nav.dart';
 
+import 'support/test_app.dart';
+
 /// Pumps a screen, asserts the loading spinner, then advances past the mock
 /// service delay (avoiding pumpAndSettle, which never settles while the
 /// spinner animates).
@@ -20,6 +22,8 @@ Future<void> _pumpPastLoad(WidgetTester tester, Widget screen) async {
 }
 
 void main() {
+  setUp(resetApp);
+
   testWidgets('ProfileScreen: renders mock profile + bottom nav', (tester) async {
     await _pumpPastLoad(tester, const ProfileScreen());
     expect(find.byType(CircularProgressIndicator), findsNothing);
@@ -49,9 +53,9 @@ void main() {
     expect(find.text('Find a service'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'AC');
-    await tester.pump(const Duration(milliseconds: 400)); // past 300ms mock
+    await tester.pump(const Duration(milliseconds: 400)); // past the debounce
     await tester.pump();
-    expect(find.text('AC Service & Repair'), findsOneWidget);
+    expect(find.text('AC service and repair'), findsOneWidget);
   });
 
   testWidgets('AppBottomNav: tapping a wired tab navigates to its route', (tester) async {

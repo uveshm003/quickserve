@@ -1,5 +1,5 @@
 name: quick_serve_flutter
-description: "A new Flutter project."
+description: "Book home services: cleaning, repairs and more."
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -15,8 +15,6 @@ dependencies:
   http: ^1.2.0
   flutter_secure_storage: ^9.0.0
   cached_network_image: ^3.3.1
-  carousel_slider: ^5.0.0
-  google_fonts: ^6.2.1
   flutter_svg: ^2.0.10
 
   firebase_core: ^3.15.0
@@ -38,7 +36,7 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/brand/ic_full.png"
-  adaptive_icon_background: "#137E5E"
+  adaptive_icon_background: "#FFC800"
   adaptive_icon_foreground: "assets/brand/ic_fg.png"
   min_sdk_android: 21
 
@@ -46,3 +44,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/brand/
+    - assets/fonts/Archivo-OFL.txt
+  fonts:
+    # Variable font (weight and width axes). See AppText in lib/core/theme/app_theme.dart.
+    - family: Archivo
+      fonts:
+        - asset: assets/fonts/Archivo.ttf

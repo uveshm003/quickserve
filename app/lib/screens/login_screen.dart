@@ -1,14 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/utils/error_utils.dart';
 import '../services/auth_api_service.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/quickserve_logo.dart';
 
 const _resendCooldownSeconds = 30;
 
+/// Sign in with a mobile number and the code sent to it.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -17,27 +20,29 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _mobileController = TextEditingController();
-  final _otpController = TextEditingController();
+  final _mobile = TextEditingController();
+  final _otp = TextEditingController();
 
   bool _otpSent = false;
   bool _loading = false;
   String? _error;
-
   Timer? _resendTimer;
   int _resendSeconds = 0;
 
+  @override
+  void dispose() {
+    _resendTimer?.cancel();
+    _mobile.dispose();
+    _otp.dispose();
+    super.dispose();
+  }
+
   void _startResendCooldown() {
     _resendTimer?.cancel();
-    setState(() => _resendSeconds = _resendCooldownSeconds);
+    _resendSeconds = _resendCooldownSeconds;
     _resendTimer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
-      if (_resendSeconds <= 1) {
-        t.cancel();
-        setState(() => _resendSeconds = 0);
-      } else {
-        setState(() => _resendSeconds--);
-      }
+      setState(() => _resendSeconds--);
+      if (_resendSeconds <= 0) t.cancel();
     });
   }
 
@@ -45,82 +50,58 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_error != null) setState(() => _error = null);
   }
 
-  // ── Step 1: Send OTP ──────────────────────────────────────────────────────
+  /// Runs one request at a time and shows what went wrong. True when it worked.
+  Future<bool> _run(Future<void> Function() request) async {
+    if (_loading) return false;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await request();
+      if (mounted) setState(() => _loading = false);
+      return mounted;
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = friendlyMessage(e);
+          _loading = false;
+        });
+      }
+      return false;
+    }
+  }
+
   Future<void> _requestOtp() async {
-    final mobile = _mobileController.text.trim();
+    final mobile = _mobile.text;
+    final again = _otpSent;
     if (mobile.length != 10) {
-      setState(() => _error = 'Enter a valid 10-digit mobile number');
+      setState(() => _error = 'Enter all 10 digits of your mobile number');
       return;
     }
-
+    if (!await _run(() => AuthApiService.requestOtp(mobile)) || !mounted) return;
     setState(() {
-      _loading = true;
-      _error = null;
-    });
-
-    try {
-      await AuthApiService.requestOtp(mobile);
-      setState(() {
-        _otpSent = true;
-        _loading = false;
-      });
+      _otpSent = true;
+      _otp.clear();
       _startResendCooldown();
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('Code sent to +91 $mobile')));
-      }
-    } catch (e) {
-      setState(() {
-        _error = friendlyMessage(e);
-        _loading = false;
-      });
-    }
+    });
+    if (again) showMessage(context, 'Sent a new code');
   }
 
-  // ── Step 2: Verify OTP → saves token → goes to home ──────────────────────
   Future<void> _verifyOtp() async {
-    final mobile = _mobileController.text.trim();
-    final otp = _otpController.text.trim();
-
-    if (otp.length != 6) {
-      setState(() => _error = 'Enter the 6-digit OTP');
+    if (_otp.text.length != 6) {
+      setState(() => _error = 'Enter all 6 digits of the code');
       return;
     }
-
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-
-    try {
-      // verifyOtp internally calls AuthService.saveTokens()
-      await AuthApiService.verifyOtp(mobileNumber: mobile, otp: otp);
-
-      if (mounted) {
-        Navigator.pushReplacementNamed(context, '/home');
-      }
-    } catch (e) {
-      setState(() {
-        _error = friendlyMessage(e);
-        _loading = false;
-      });
-    }
+    final ok = await _run(() => AuthApiService.verifyOtp(mobileNumber: _mobile.text, otp: _otp.text));
+    if (ok && mounted) Navigator.pushReplacementNamed(context, '/home');
   }
 
-  @override
-  void dispose() {
-    _resendTimer?.cancel();
-    _mobileController.dispose();
-    _otpController.dispose();
-    super.dispose();
-  }
-
-  void _backToMobileStep() {
+  void _changeNumber() {
     _resendTimer?.cancel();
     setState(() {
       _otpSent = false;
-      _otpController.clear();
+      _otp.clear();
       _error = null;
       _resendSeconds = 0;
     });
@@ -131,121 +112,96 @@ class _LoginScreenState extends State<LoginScreen> {
     return PopScope(
       canPop: !_otpSent,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _otpSent) _backToMobileStep();
+        if (!didPop && !_loading) _changeNumber();
       },
       child: Scaffold(
         backgroundColor: AppColors.surface,
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+            padding: const EdgeInsets.all(AppSpacing.xxl),
             child: AutofillGroup(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-              const SizedBox(height: AppSpacing.xxxl),
-
-              // ── Brand mark ───────────────────────────────────────────────
-              const QuickServeWordmark(markSize: 34),
-
-              const SizedBox(height: AppSpacing.xxxl),
-
-              Text(_otpSent ? 'Verify your\nnumber' : 'Welcome 👋', style: AppText.display),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                _otpSent
-                    ? 'Enter the 6-digit code we sent to +91 ${_mobileController.text.trim()}'
-                    : 'Login or sign up with your mobile number to book trusted home services.',
-                style: AppText.bodyMuted.copyWith(fontSize: 15),
-              ),
-
-              const SizedBox(height: AppSpacing.xxxl),
-
-              // ── Mobile field ─────────────────────────────────────────────
-              TextField(
-                controller: _mobileController,
-                keyboardType: TextInputType.phone,
-                maxLength: 10,
-                enabled: !_otpSent,
-                style: AppText.title,
-                autofillHints: const [AutofillHints.telephoneNumber],
-                textInputAction: TextInputAction.done,
-                onChanged: (_) => _clearError(),
-                onSubmitted: (_) => _requestOtp(),
-                decoration: InputDecoration(labelText: 'Mobile number', prefixText: '+91   ', prefixStyle: AppText.title, counterText: ''),
-              ),
-
-              // ── OTP field (shown after OTP is sent) ──────────────────────
-              if (_otpSent) ...[
-                const SizedBox(height: AppSpacing.lg),
-                TextField(
-                  controller: _otpController,
-                  keyboardType: TextInputType.number,
-                  maxLength: 6,
-                  autofocus: true,
-                  style: AppText.title.copyWith(letterSpacing: 8),
-                  autofillHints: const [AutofillHints.oneTimeCode],
-                  textInputAction: TextInputAction.done,
-                  onChanged: (_) => _clearError(),
-                  onSubmitted: (_) => _verifyOtp(),
-                  decoration: const InputDecoration(labelText: 'Enter OTP', counterText: ''),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    TextButton(onPressed: _backToMobileStep, child: const Text('Change number')),
-                    _resendSeconds > 0
-                        ? Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                            child: Text('Resend in ${_resendSeconds}s', style: AppText.caption),
-                          )
-                        : TextButton(onPressed: _loading ? null : _requestOtp, child: const Text('Resend OTP')),
-                  ],
-                ),
-              ],
-
-              // ── Error ────────────────────────────────────────────────────
-              if (_error != null) ...[
-                const SizedBox(height: AppSpacing.lg),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(color: AppColors.dangerSoft, borderRadius: BorderRadius.circular(AppRadius.sm)),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.error_outline, color: AppColors.danger, size: 18),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(_error!, style: AppText.caption.copyWith(color: AppColors.danger)),
-                      ),
-                    ],
+                  const Align(alignment: Alignment.centerLeft, child: QuickServeWordmark(markSize: 36)),
+                  const SizedBox(height: 56),
+                  Text(_otpSent ? 'Enter the code' : 'Sign in', style: AppText.display),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    _otpSent ? 'We sent 6 digits to +91 ${_mobile.text}.' : 'We will text you a code. New here? The same steps make your account.',
+                    style: AppText.bodyMuted,
                   ),
-                ),
-              ],
-
-              const SizedBox(height: AppSpacing.xxl),
-
-              // ── Button ───────────────────────────────────────────────────
-              ElevatedButton(
-                onPressed: _loading ? null : (_otpSent ? _verifyOtp : _requestOtp),
-                child: _loading
-                    ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.4))
-                    : Text(_otpSent ? 'Verify & continue' : 'Send OTP'),
-              ),
-
-              const SizedBox(height: AppSpacing.xl),
-              Center(
-                child: Text(
-                  'By continuing you agree to our Terms & Privacy Policy',
-                  textAlign: TextAlign.center,
-                  style: AppText.caption.copyWith(color: AppColors.ink300),
-                ),
-              ),
+                  const SizedBox(height: AppSpacing.xxl),
+                  if (!_otpSent)
+                    TextField(
+                      controller: _mobile,
+                      keyboardType: TextInputType.phone,
+                      inputFormatters: [_MobileFormatter()],
+                      style: AppText.h2,
+                      autofillHints: const [AutofillHints.telephoneNumberNational],
+                      textInputAction: TextInputAction.done,
+                      onChanged: (_) => _clearError(),
+                      onSubmitted: (_) => _requestOtp(),
+                      decoration: InputDecoration(labelText: 'Mobile number', prefixText: '+91  ', prefixStyle: AppText.h2, errorText: _error),
+                    )
+                  else
+                    TextField(
+                      controller: _otp,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+                      autofocus: true,
+                      style: AppText.figures(24).copyWith(letterSpacing: 8),
+                      autofillHints: const [AutofillHints.oneTimeCode],
+                      textInputAction: TextInputAction.done,
+                      onChanged: (_) => _clearError(),
+                      onSubmitted: (_) => _verifyOtp(),
+                      decoration: InputDecoration(labelText: '6-digit code', errorText: _error),
+                    ),
+                  const SizedBox(height: AppSpacing.lg),
+                  ElevatedButton(
+                    onPressed: _loading ? null : (_otpSent ? _verifyOtp : _requestOtp),
+                    child: _loading
+                        ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
+                        : Text(_otpSent ? 'Sign in' : 'Send code'),
+                  ),
+                  if (_otpSent) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        TextButton(onPressed: _loading ? null : _changeNumber, child: const Text('Change number')),
+                        TextButton(
+                          onPressed: _loading || _resendSeconds > 0 ? null : _requestOtp,
+                          child: Text(_resendSeconds > 0 ? 'Send again in $_resendSeconds s' : 'Send again'),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.xxl),
+                  Text('By signing in you agree to the Terms and the Privacy Policy.', style: AppText.caption),
                 ],
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Keeps the last ten digits, so a pasted or autofilled "+91 98765 43210" works.
+class _MobileFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    if (digits == newValue.text && digits.length <= 10) return newValue;
+    // Typing past the end is ignored; pasting a number with its country code drops the code.
+    if (digits.length > 10 && newValue.text.length - oldValue.text.length == 1) return oldValue;
+    final kept = digits.length > 10 ? digits.substring(digits.length - 10) : digits;
+    return TextEditingValue(
+      text: kept,
+      selection: TextSelection.collapsed(offset: kept.length),
     );
   }
 }

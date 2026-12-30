@@ -1,3 +1,5 @@
+import '../core/utils/json_utils.dart';
+
 /// A saved service address.
 ///
 /// Defensive `fromJson` matching the app's conventions so the in-memory store
@@ -25,13 +27,13 @@ class SavedAddress {
 
   factory SavedAddress.fromJson(Map<String, dynamic> json) {
     return SavedAddress(
-      id: json['id'] ?? '',
-      label: json['label'] ?? '',
-      line1: json['line1'] ?? '',
-      area: json['area'] ?? '',
-      city: json['city'] ?? '',
-      pincode: json['pincode'] ?? '',
-      isDefault: json['isDefault'] ?? false,
+      id: asString(json['id']),
+      label: asString(json['label']),
+      line1: asString(json['line1']),
+      area: asString(json['area']),
+      city: asString(json['city']),
+      pincode: asString(json['pincode']),
+      isDefault: json['isDefault'] == true,
     );
   }
 

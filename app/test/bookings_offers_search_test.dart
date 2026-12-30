@@ -6,7 +6,10 @@ import 'package:quick_serve_flutter/services/booking_api_service.dart';
 import 'package:quick_serve_flutter/services/offers_api_service.dart';
 import 'package:quick_serve_flutter/services/search_api_service.dart';
 
+import 'support/test_app.dart';
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('Booking', () {
     test('fromJson maps fields and status code', () {
       final b = Booking.fromJson(const {
@@ -59,6 +62,8 @@ void main() {
   });
 
   group('SearchApiService', () {
+    setUp(resetApp);
+
     test('empty query returns nothing', () async {
       expect(await SearchApiService.search('   '), isEmpty);
     });

@@ -14,22 +14,25 @@ void main() {
 
     test('maps SocketException to a friendly connectivity message', () {
       final msg = friendlyMessage(const SocketException("Failed host lookup: 'x'"));
-      expect(msg, contains('check your connection'));
+      expect(msg, contains('Check your connection'));
       expect(msg, isNot(contains('SocketException')));
     });
 
     test('maps TimeoutException to a friendly timeout message', () {
       final msg = friendlyMessage(TimeoutException('x'));
-      expect(msg, contains('check your connection'));
+      expect(msg, contains('Check your connection'));
     });
 
     test('strips a leading "Exception: " prefix only', () {
       expect(friendlyMessage(Exception('Subcategory Id missing')), 'Subcategory Id missing');
     });
 
-    test('does not mangle text that merely contains "Exception: " mid-string', () {
-      final err = StateError('Bad state: Exception: nested');
-      expect(friendlyMessage(err), err.toString());
+    test('keeps "Exception: " in the middle of a message', () {
+      expect(friendlyMessage(Exception('Order failed: Exception: nested')), 'Order failed: Exception: nested');
+    });
+
+    test('hides the details of a programming error', () {
+      expect(friendlyMessage(StateError('No element')), isNot(contains('No element')));
     });
   });
 }

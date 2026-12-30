@@ -1,3 +1,5 @@
+import '../core/utils/json_utils.dart';
+
 /// A serviceable service-area the user can pick from.
 ///
 /// Defensive `fromJson` matching the app's conventions, so the mock in
@@ -11,7 +13,7 @@ class ServiceableLocation {
   const ServiceableLocation({required this.city, required this.area, required this.pincode});
 
   factory ServiceableLocation.fromJson(Map<String, dynamic> json) {
-    return ServiceableLocation(city: json['city'] ?? '', area: json['area'] ?? '', pincode: json['pincode'] ?? '');
+    return ServiceableLocation(city: asString(json['city']), area: asString(json['area']), pincode: asString(json['pincode']));
   }
 
   /// Stable key for comparing/selecting (pincode is the unique unit here).

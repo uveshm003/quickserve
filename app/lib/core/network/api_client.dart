@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
 import '../constants/api_constants.dart';
+import '../utils/json_utils.dart';
 import '../../services/auth_service.dart';
 import 'api_exception.dart';
 
@@ -21,11 +23,15 @@ class ApiResponse {
   /// `body['data']` on success, otherwise throws [ApiException] with the
   /// server message (or [fallback]).
   Map<String, dynamic> unwrapData({String fallback = 'Request failed'}) {
-    if (statusCode == 200 && body is Map && body['success'] == true) {
-      return body['data'] as Map<String, dynamic>;
-    }
-    final msg = (body is Map ? body['message'] as String? : null) ?? fallback;
-    throw ApiException(msg, statusCode);
+    final data = body is Map ? body['data'] : null;
+    if (statusCode == 200 && body['success'] == true && data is Map) return asJson(data);
+    throw error(fallback);
+  }
+
+  /// The server's own message when it sent one, otherwise [fallback].
+  ApiException error(String fallback) {
+    final message = body is Map ? asString(body['message']) : '';
+    return ApiException(message.isEmpty || body['success'] == true ? fallback : message, statusCode);
   }
 }
 
@@ -47,6 +53,11 @@ class ApiClient {
   static ApiClient instance = ApiClient();
 
   static const String _base = ApiConstants.baseUrl;
+  static const Duration _timeout = Duration(seconds: 20);
+
+  /// Shared by requests that find the token expired at the same moment. The server replaces the
+  /// refresh token on use, so a second refresh with the old one would sign the user out.
+  Future<bool>? _refreshing;
 
   Future<ApiResponse> get(String path, {Map<String, String>? query, bool auth = true}) => _send('GET', path, query: query, auth: auth);
 
@@ -69,57 +80,55 @@ class ApiClient {
       headers['Authorization'] = 'Bearer $token';
     }
 
-    final res = method == 'GET'
-        ? await _http.get(uri, headers: headers)
-        : await _http.post(uri, headers: headers, body: body == null ? null : jsonEncode(body));
+    final request = method == 'GET'
+        ? _http.get(uri, headers: headers)
+        : _http.post(uri, headers: headers, body: body == null ? null : jsonEncode(body));
+    final res = await request.timeout(_timeout);
 
     // Centralized session handling — only for authenticated requests, so a 401
     // on the (unauthenticated) login screen never reports "Session expired".
     if (auth && (res.statusCode == 401 || res.statusCode == 403)) {
       // Attempt a one-shot token refresh before giving up. The retried request
       // re-reads the (now refreshed) access token at the top of _send.
-      if (!isRetry && await _tryRefresh()) {
+      if (!isRetry && await (_refreshing ??= _tryRefresh().whenComplete(() => _refreshing = null))) {
         return _send(method, path, query: query, body: body, auth: auth, isRetry: true);
       }
       await AuthService.clearTokens();
       throw const SessionExpiredException();
     }
 
-    final decoded = res.body.isEmpty ? null : jsonDecode(res.body);
-    return ApiResponse(res.statusCode, decoded);
+    return ApiResponse(res.statusCode, _decode(res));
   }
 
-  /// Exchanges the stored refresh token for a fresh access token.
+  /// Null for an empty body, and for one that is not JSON (a gateway's HTML error page).
+  static dynamic _decode(http.Response res) {
+    if (res.bodyBytes.isEmpty) return null;
+    try {
+      return jsonDecode(utf8.decode(res.bodyBytes, allowMalformed: true));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Exchanges the stored refresh token for a new pair (`POST /auth/refresh`).
   ///
-  /// Returns `true` and persists the new tokens on success; `false` on any
-  /// failure (no refresh token, non-200, bad shape, network error) so the
-  /// caller falls back to [SessionExpiredException] — i.e. if the backend has
-  /// no `/auth/refresh` endpoint yet, behaviour is exactly as before.
-  ///
-  /// Assumed contract (swap if the real endpoint differs):
-  ///   POST /auth/refresh { "refreshToken": "..." }
-  ///   -> 200 { "success": true, "data": { "accessToken", "refreshToken" } }
+  /// False means the server turned the token down, so the session is over. A connection problem is
+  /// thrown instead: being offline must not sign anyone out.
   Future<bool> _tryRefresh() async {
     final refreshToken = await AuthService.getRefreshToken();
     if (refreshToken == null || refreshToken.isEmpty) return false;
-    try {
-      final res = await _http.post(
-        Uri.parse('$_base/auth/refresh'),
-        headers: const {'Content-Type': 'application/json'},
-        body: jsonEncode({'refreshToken': refreshToken}),
-      );
-      if (res.statusCode != 200 || res.body.isEmpty) return false;
-      final body = jsonDecode(res.body);
-      if (body is! Map || body['success'] != true) return false;
-      final data = body['data'];
-      if (data is! Map) return false;
-      final newAccess = data['accessToken'];
-      if (newAccess is! String || newAccess.isEmpty) return false;
-      final newRefresh = data['refreshToken'];
-      await AuthService.saveTokens(accessToken: newAccess, refreshToken: (newRefresh is String && newRefresh.isNotEmpty) ? newRefresh : refreshToken);
-      return true;
-    } catch (_) {
-      return false;
-    }
+
+    final res = await _http
+        .post(Uri.parse('$_base/auth/refresh'), headers: const {'Content-Type': 'application/json'}, body: jsonEncode({'refreshToken': refreshToken}))
+        .timeout(_timeout);
+    if (res.statusCode >= 500) throw const ApiException('QuickServe is not responding. Try again in a moment.');
+
+    final body = _decode(res);
+    if (res.statusCode != 200 || body is! Map || body['success'] != true) return false;
+    final data = asJson(body['data']);
+    final access = asString(data['accessToken']);
+    if (access.isEmpty) return false;
+    await AuthService.saveTokens(accessToken: access, refreshToken: asString(data['refreshToken'], refreshToken));
+    return true;
   }
 }

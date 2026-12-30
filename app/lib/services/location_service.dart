@@ -12,7 +12,7 @@ import '../core/constants/api_constants.dart';
 /// Defaults to the original hardcoded values in [LocationConfig] when nothing
 /// has been chosen yet.
 class LocationService {
-  static const _storage = FlutterSecureStorage();
+  static const _storage = FlutterSecureStorage(aOptions: AndroidOptions(resetOnError: true));
   static const _cityKey = 'loc_city';
   static const _areaKey = 'loc_area';
   static const _pincodeKey = 'loc_pincode';
@@ -40,8 +40,12 @@ class LocationService {
     LocationService.city = city;
     LocationService.area = area;
     LocationService.pincode = pincode;
-    await _storage.write(key: _cityKey, value: city);
-    await _storage.write(key: _areaKey, value: area);
-    await _storage.write(key: _pincodeKey, value: pincode);
+    try {
+      await _storage.write(key: _cityKey, value: city);
+      await _storage.write(key: _areaKey, value: area);
+      await _storage.write(key: _pincodeKey, value: pincode);
+    } catch (_) {
+      // The choice still holds until the app closes.
+    }
   }
 }

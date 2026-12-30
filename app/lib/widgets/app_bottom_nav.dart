@@ -17,78 +17,75 @@ class ShellScope extends InheritedWidget {
   bool updateShouldNotify(ShellScope oldWidget) => false;
 }
 
-/// Bottom navigation bar matching the QuickServe design (warm-white, top
-/// hairline, pine-active). Inside a [ShellScope] it switches the shell tab;
-/// standalone it swaps screens via `pushReplacementNamed` ([_routes]); any
-/// unmapped, shell-less tab falls back to a "coming soon" snackbar.
+/// The five tabs. The current one sits on a yellow plate.
 class AppBottomNav extends StatelessWidget {
   final int currentIndex;
   const AppBottomNav({super.key, this.currentIndex = 0});
 
-  static const _items = <(IconData, String)>[
-    (Icons.home_rounded, 'Home'),
-    (Icons.calendar_today_rounded, 'Bookings'),
-    (Icons.search_rounded, 'Search'),
-    (Icons.local_offer_rounded, 'Offers'),
-    (Icons.person_rounded, 'Profile'),
+  static const _items = <(IconData, String, String)>[
+    (Icons.home_outlined, 'Home', '/home'),
+    (Icons.event_note_outlined, 'Bookings', '/bookings'),
+    (Icons.search, 'Search', '/search'),
+    (Icons.sell_outlined, 'Offers', '/offers'),
+    (Icons.person_outline, 'Profile', '/profile'),
   ];
 
-  /// Tab index → named route for the tabs that have a real screen.
-  static const _routes = <int, String>{0: '/home', 1: '/bookings', 2: '/search', 3: '/offers', 4: '/profile'};
+  void _open(BuildContext context, int i) {
+    if (i == currentIndex) return;
+    final shell = ShellScope.maybeOf(context);
+    if (shell != null) {
+      shell.onSelect(i);
+    } else {
+      Navigator.pushReplacementNamed(context, _items[i].$3);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.warmWhite,
-        border: Border(top: BorderSide(color: AppColors.stone)),
-      ),
+    return Material(
+      color: AppColors.surface,
+      shape: const Border(top: BorderSide(color: AppColors.line)),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 62,
+        // Five labels share the width, so they stop growing before they collide.
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.2,
           child: Row(
-            children: List.generate(_items.length, (i) {
-              final (icon, label) = _items[i];
-              final active = i == currentIndex;
-              return Expanded(
-                child: InkWell(
-                  onTap: () {
-                    if (i == currentIndex) return;
-                    // Inside the shell: switch the persistent tab.
-                    final shell = ShellScope.maybeOf(context);
-                    if (shell != null) {
-                      shell.onSelect(i);
-                      return;
-                    }
-                    // Standalone: navigate by route.
-                    final route = _routes[i];
-                    if (route != null) {
-                      Navigator.pushReplacementNamed(context, route);
-                      return;
-                    }
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(SnackBar(content: Text('$label — coming soon')));
-                  },
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(icon, size: 23, color: active ? AppColors.pine600 : AppColors.slate),
-                      const SizedBox(height: 4),
-                      Text(
-                        label,
-                        style: AppText.caption.copyWith(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: active ? AppColors.pine600 : AppColors.slate,
+            children: [
+              for (final (i, (icon, label, _)) in _items.indexed)
+                Expanded(
+                  child: Semantics(
+                    selected: i == currentIndex,
+                    button: true,
+                    child: InkWell(
+                      onTap: () => _open(context, i),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+                              decoration: BoxDecoration(
+                                color: i == currentIndex ? AppColors.yellow : AppColors.surface,
+                                borderRadius: AppRadius.card,
+                              ),
+                              child: Icon(icon, size: 24, color: i == currentIndex ? AppColors.ink : AppColors.muted),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.tag.copyWith(color: i == currentIndex ? AppColors.ink : AppColors.muted),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              );
-            }),
+            ],
           ),
         ),
       ),

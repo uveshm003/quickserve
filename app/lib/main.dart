@@ -1,21 +1,24 @@
+import 'dart:async';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'firebase_options.dart';
-import 'package:firebase_core/firebase_core.dart';
 
 import 'core/theme/app_theme.dart';
-import 'widgets/quickserve_logo.dart';
+import 'firebase_options.dart';
+import 'screens/bookings_screen.dart';
 import 'screens/cart_screen.dart';
+import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
 import 'screens/menu_screen.dart';
+import 'screens/offers_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/profile_screen.dart';
-import 'screens/bookings_screen.dart';
 import 'screens/search_screen.dart';
-import 'screens/offers_screen.dart';
-import 'screens/home_shell.dart';
 import 'services/auth_service.dart';
 import 'services/location_service.dart';
+import 'widgets/quickserve_logo.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,10 +26,20 @@ Future<void> main() async {
   // Lock to portrait — the app is designed portrait-only.
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
 
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(['Archivo'], await rootBundle.loadString('assets/fonts/Archivo-OFL.txt'));
+  });
+
   // Hydrate the user's selected service location before the first fetch.
   await LocationService.load();
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // Booking does not depend on Firebase, so a failure here must not keep the app from opening.
+  try {
+    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform).timeout(const Duration(seconds: 5));
+  } catch (e) {
+    debugPrint('Firebase is not available: $e');
+  }
+
   runApp(const MyApp());
 }
 
@@ -39,30 +52,35 @@ class MyApp extends StatelessWidget {
       title: 'QuickServe',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
-      home: const _SplashDecider(),
-      routes: {
-        '/onboarding': (ctx) => const OnboardingScreen(),
-        '/login': (ctx) => const LoginScreen(),
-        '/home': (ctx) => const HomeShell(),
-        '/menu': (ctx) => const MenuScreen(),
-        '/cart': (ctx) => const CartScreen(),
-        '/profile': (ctx) => const ProfileScreen(),
-        '/bookings': (ctx) => const BookingsScreen(),
-        '/search': (ctx) => const SearchScreen(),
-        '/offers': (ctx) => const OffersScreen(),
-      },
+      home: const SplashScreen(),
+      routes: appRoutes,
+      // Dark status bar icons for pages without an app bar. The black app bar sets its own.
+      builder: (_, child) => AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.dark, child: child!),
     );
   }
 }
 
-class _SplashDecider extends StatefulWidget {
-  const _SplashDecider();
+final Map<String, WidgetBuilder> appRoutes = {
+  '/onboarding': (_) => const OnboardingScreen(),
+  '/login': (_) => const LoginScreen(),
+  '/home': (_) => const HomeShell(),
+  '/menu': (_) => const MenuScreen(),
+  '/cart': (_) => const CartScreen(),
+  '/profile': (_) => const ProfileScreen(),
+  '/bookings': (_) => const BookingsScreen(),
+  '/search': (_) => const SearchScreen(),
+  '/offers': (_) => const OffersScreen(),
+};
+
+/// Decides where to start: onboarding, login or home.
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
 
   @override
-  State<_SplashDecider> createState() => _SplashDeciderState();
+  State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashDeciderState extends State<_SplashDecider> {
+class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
@@ -88,38 +106,8 @@ class _SplashDeciderState extends State<_SplashDecider> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.pine600, AppColors.pine500, AppColors.pine700],
-            stops: [0.0, 0.46, 1.0],
-          ),
-        ),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(AppRadius.xl),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
-                ),
-                child: const QuickServeLogo(size: 56, variant: QuickServeLogoVariant.light),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              Text('QuickServe', style: AppText.h1.copyWith(color: Colors.white)),
-              const SizedBox(height: AppSpacing.xs),
-              Text('Your home, handled.', style: AppText.bodyMuted.copyWith(color: AppColors.pine100)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const Scaffold(
+    backgroundColor: AppColors.yellow,
+    body: Center(child: QuickServeLogo(size: 96)),
+  );
 }

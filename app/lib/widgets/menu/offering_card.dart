@@ -1,100 +1,94 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/format_utils.dart';
 import '../../models/menu_models.dart';
+import '../app_card.dart';
+import '../app_image.dart';
+import '../service_card.dart';
 
+/// A service on the menu page: what it is, what it costs, and the way to add it.
 class OfferingCard extends StatelessWidget {
   final MenuOffering offering;
+  final int inCart;
   final VoidCallback onAdd;
   final VoidCallback onViewDetails;
 
-  const OfferingCard({super.key, required this.offering, required this.onAdd, required this.onViewDetails});
+  const OfferingCard({super.key, required this.offering, required this.inCart, required this.onAdd, required this.onViewDetails});
 
   @override
   Widget build(BuildContext context) {
-    final startingPrice = offering.extras.isNotEmpty ? offering.extras.first.price : 0;
+    final prices = [for (final extra in offering.extras) extra.price];
+    final lowest = prices.isEmpty ? null : prices.reduce((a, b) => a < b ? a : b);
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.network(offering.imageUrl, width: 110, height: 110, fit: BoxFit.cover),
-            ),
-
-            const SizedBox(width: 12),
-
-            Expanded(
-              child: Column(
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: onViewDetails,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(offering.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-
-                  const SizedBox(height: 6),
-
-                  Text(
-                    offering.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Colors.grey.shade700),
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  Row(
-                    children: [
-                      const Icon(Icons.star, size: 16, color: Colors.amber),
-                      const SizedBox(width: 4),
-                      Text('${offering.rating}'),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          offering.bookingLabel,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Colors.grey.shade600),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  Row(
-                    children: [
-                      Text('Starts at ', style: AppText.caption),
-                      Text(
-                        '₹$startingPrice',
-                        style: AppText.mono(15, w: FontWeight.w600, color: AppColors.pine700),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton(onPressed: onAdd, child: const Text('Add')),
-                      ),
-
-                      const SizedBox(width: 8),
-
-                      Expanded(
-                        child: OutlinedButton(onPressed: onViewDetails, child: const Text('View Details')),
-                      ),
-                    ],
+                  ClipRRect(borderRadius: BorderRadius.circular(AppRadius.sm), child: AppImage(offering.imageUrl, width: 96, height: 96)),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(offering.name, style: AppText.title.copyWith(fontSize: 17)),
+                        const SizedBox(height: AppSpacing.xs),
+                        RatingLine(rating: offering.rating, note: offering.bookingLabel),
+                        if (offering.description.isNotEmpty) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(offering.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.bodyMuted.copyWith(fontSize: 14)),
+                        ],
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.sm,
+              children: [
+                if (lowest == null)
+                  Text('Not available right now', style: AppText.caption)
+                else
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (prices.length > 1) Text('From', style: AppText.caption),
+                      Text(formatCurrency(lowest), style: AppText.figures(20)),
+                    ],
+                  ),
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    if (inCart > 0) AppTag('$inCart in cart'),
+                    TextButton(onPressed: onViewDetails, child: const Text('Details')),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(minimumSize: const Size(72, 48)),
+                      onPressed: lowest == null ? null : onAdd,
+                      child: const Text('Add'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

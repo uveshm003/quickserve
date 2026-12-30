@@ -1,5 +1,5 @@
 import '../core/network/api_client.dart';
-import '../core/network/api_exception.dart';
+import '../core/utils/json_utils.dart';
 import '../models/payment_models.dart';
 
 class PaymentApiService {
@@ -10,10 +10,9 @@ class PaymentApiService {
     final res = await ApiClient.instance.get('/payments/options');
 
     if (res.statusCode != 200) {
-      throw ApiException('Unable to fetch payment options', res.statusCode);
+      throw res.error('Could not load payment options');
     }
 
-    final options = (res.body is Map ? res.body['options'] as List? : null) ?? [];
-    return options.map((e) => PaymentOption.fromJson(e)).toList();
+    return asListOf(asJson(res.body)['options'], PaymentOption.fromJson);
   }
 }

@@ -3,67 +3,36 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/theme/app_theme.dart';
 
-/// The QuickServe brand mark — an arc (shelter) with a saffron service dot.
-/// Sourced from the "QuickServe" Claude Design project as a bundled SVG asset.
-enum QuickServeLogoVariant {
-  /// Pine arc + saffron dot — on light surfaces.
-  primary,
-
-  /// White arc + saffron dot — on the pine/dark splash.
-  light,
-
-  /// Single-ink mark — for monochrome contexts.
-  mono,
-
-  /// Ring + check app-icon mark.
-  appIcon,
-}
-
+/// The QuickServe mark: a black Q on a yellow plate. It reads on both light and black surfaces.
 class QuickServeLogo extends StatelessWidget {
-  final double size; // height of the mark
-  final QuickServeLogoVariant variant;
+  final double size;
 
-  const QuickServeLogo({super.key, this.size = 28, this.variant = QuickServeLogoVariant.primary});
-
-  String get _asset {
-    switch (variant) {
-      case QuickServeLogoVariant.primary:
-        return 'assets/brand/quickserve_logo.svg';
-      case QuickServeLogoVariant.light:
-        return 'assets/brand/quickserve_logo_light.svg';
-      case QuickServeLogoVariant.mono:
-        return 'assets/brand/quickserve_logo_mono.svg';
-      case QuickServeLogoVariant.appIcon:
-        return 'assets/brand/quickserve_app_icon.svg';
-    }
-  }
+  const QuickServeLogo({super.key, this.size = 28});
 
   @override
-  Widget build(BuildContext context) {
-    // The arc artboard is 120x100; the app-icon is square 100x100.
-    final aspect = variant == QuickServeLogoVariant.appIcon ? 1.0 : 120 / 100;
-    return SvgPicture.asset(_asset, height: size, width: size * aspect);
-  }
+  Widget build(BuildContext context) => SvgPicture.asset('assets/brand/quickserve_logo.svg', height: size, width: size, excludeFromSemantics: true);
 }
 
-/// Brand lockup: the mark beside the "QuickServe" wordmark.
+/// The mark beside the name.
 class QuickServeWordmark extends StatelessWidget {
   final double markSize;
   final Color textColor;
-  final QuickServeLogoVariant variant;
 
-  const QuickServeWordmark({super.key, this.markSize = 26, this.textColor = AppColors.ink, this.variant = QuickServeLogoVariant.primary});
+  const QuickServeWordmark({super.key, this.markSize = 28, this.textColor = AppColors.ink});
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        QuickServeLogo(size: markSize, variant: variant),
+        QuickServeLogo(size: markSize),
         const SizedBox(width: AppSpacing.sm),
-        Text(
-          'QuickServe',
-          style: AppText.h2.copyWith(color: textColor, fontSize: markSize * 0.72),
+        Flexible(
+          child: Text(
+            'QuickServe',
+            style: AppText.h1.copyWith(color: textColor, fontSize: markSize * 0.8),
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ],
     );

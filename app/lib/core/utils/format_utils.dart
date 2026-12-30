@@ -22,3 +22,31 @@ String formatRupees(int amount) {
 /// Formats a whole-rupee amount as a `₹`-prefixed string with thousands
 /// separators, e.g. `12345` -> `₹12,345`.
 String formatCurrency(int amount) => '₹${formatRupees(amount)}';
+
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/// "31 Jul 2026"
+String formatDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+
+/// "Jan 2025"
+String formatMonth(DateTime d) => '${_months[d.month - 1]} ${d.year}';
+
+/// "4:05 PM"
+String formatTime(DateTime d) => '${d.hour % 12 == 0 ? 12 : d.hour % 12}:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'AM' : 'PM'}';
+
+/// "Tue, 30 Jun, 4:00 PM", with the year when it is not this one.
+String formatVisit(DateTime d, {DateTime? now}) {
+  final year = d.year == (now ?? DateTime.now()).year ? '' : ' ${d.year}';
+  return '${_weekdays[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]}$year, ${formatTime(d)}';
+}
+
+/// "1 item", "3 items"
+String formatCount(int n, String noun) => '$n $noun${n == 1 ? '' : 's'}';
+
+/// "45 min", "1 hr", "2 hr 30 min"
+String formatMinutes(int minutes) {
+  if (minutes < 60) return '$minutes min';
+  final rest = minutes % 60;
+  return '${minutes ~/ 60} hr${rest == 0 ? '' : ' $rest min'}';
+}

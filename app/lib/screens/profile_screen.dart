@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../core/network/api_exception.dart';
+import '../core/session.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/error_utils.dart';
+import '../core/utils/format_utils.dart';
 import '../models/profile_models.dart';
-import '../services/auth_service.dart';
 import '../services/profile_api_service.dart';
 import '../widgets/app_bottom_nav.dart';
+import '../widgets/app_card.dart';
 import '../widgets/app_states.dart';
 import 'help_support_screen.dart';
 import 'payment_methods_screen.dart';
@@ -20,7 +22,6 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  bool _loading = true;
   String? _error;
   UserProfile? _profile;
 
@@ -31,210 +32,130 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    if (_error != null) setState(() => _error = null);
     try {
       final profile = await ProfileApiService.fetchProfile();
-      if (!mounted) return;
-      setState(() {
-        _profile = profile;
-        _loading = false;
-      });
+      if (mounted) setState(() => _profile = profile);
     } on SessionExpiredException {
-      if (mounted) {
-        Navigator.pushNamedAndRemoveUntil(context, '/login', (r) => false);
-      }
+      if (mounted) goToLogin(context);
     } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = friendlyMessage(e);
-        _loading = false;
-      });
+      if (mounted) setState(() => _error = friendlyMessage(e));
     }
   }
 
-  Future<void> _logout() async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text('You will need to sign in again to book services.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text('Log out', style: AppText.title.copyWith(color: AppColors.danger)),
-          ),
-        ],
-      ),
-    );
-    if (confirm != true) return;
-    await AuthService.clearTokens();
-    if (!mounted) return;
-    Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+  void _openBookings() {
+    final shell = ShellScope.maybeOf(context);
+    if (shell != null) {
+      shell.onSelect(1);
+    } else {
+      Navigator.pushNamed(context, '/bookings');
+    }
   }
+
+  void _open(Widget screen) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
   Widget build(BuildContext context) {
+    final profile = _profile;
     return Scaffold(
       appBar: AppBar(title: const Text('Profile')),
       bottomNavigationBar: const AppBottomNav(currentIndex: 4),
-      body: _loading
+      body: profile == null && _error == null
           ? const AppLoader()
-          : _error != null
-          ? AppErrorView(message: _error!, onRetry: _load)
-          : _buildContent(_profile!),
-    );
-  }
-
-  Widget _buildContent(UserProfile p) {
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      children: [
-        _header(p),
-        const SizedBox(height: AppSpacing.xl),
-        _infoCard(p),
-        const SizedBox(height: AppSpacing.xl),
-        _ActionTile(
-          icon: Icons.calendar_today_rounded,
-          label: 'My Bookings',
-          // Inside the shell, switch to the Bookings tab (keeps tab state);
-          // standalone, push the route.
-          onTap: () {
-            final shell = ShellScope.maybeOf(context);
-            if (shell != null) {
-              shell.onSelect(1);
-            } else {
-              Navigator.pushNamed(context, '/bookings');
-            }
-          },
-        ),
-        _ActionTile(
-          icon: Icons.location_on_rounded,
-          label: 'Saved Addresses',
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SavedAddressesScreen())),
-        ),
-        _ActionTile(
-          icon: Icons.payment_rounded,
-          label: 'Payment Methods',
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PaymentMethodsScreen())),
-        ),
-        _ActionTile(
-          icon: Icons.help_outline_rounded,
-          label: 'Help & Support',
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpSupportScreen())),
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        OutlinedButton.icon(
-          onPressed: _logout,
-          icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
-          label: Text('Log out', style: AppText.button.copyWith(color: AppColors.danger)),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.danger,
-            side: const BorderSide(color: AppColors.danger, width: 1.5),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _header(UserProfile p) {
-    return Row(
-      children: [
-        Container(
-          width: 64,
-          height: 64,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(color: AppColors.pine50, shape: BoxShape.circle),
-          child: Text(p.initials, style: AppText.h2.copyWith(color: AppColors.pine600)),
-        ),
-        const SizedBox(width: AppSpacing.lg),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(p.name.isEmpty ? 'QuickServe user' : p.name, style: AppText.h1),
-              const SizedBox(height: AppSpacing.xs),
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(p.mobileNumber, style: AppText.bodyMuted, overflow: TextOverflow.ellipsis),
+          : ListView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              children: [
+                // Addresses, help and logging out still work when the profile does not load.
+                if (profile != null)
+                  _ProfileCard(profile)
+                else
+                  AppCard(
+                    child: Row(
+                      children: [
+                        Expanded(child: Text('Your details did not load. ${_error!}', style: AppText.body)),
+                        TextButton(onPressed: _load, child: const Text('Try again')),
+                      ],
+                    ),
                   ),
-                  if (p.mobileVerified) ...[
-                    const SizedBox(width: AppSpacing.sm),
-                    const Icon(Icons.verified_rounded, size: 16, color: AppColors.pine500),
-                  ],
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
+                const SizedBox(height: AppSpacing.lg),
+                AppCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      _Row(icon: Icons.event_note_outlined, label: 'My bookings', onTap: _openBookings),
+                      const Divider(),
+                      _Row(icon: Icons.location_on_outlined, label: 'Saved addresses', onTap: () => _open(const SavedAddressesScreen())),
+                      const Divider(),
+                      _Row(icon: Icons.credit_card, label: 'Payment methods', onTap: () => _open(const PaymentMethodsScreen())),
+                      const Divider(),
+                      _Row(icon: Icons.help_outline, label: 'Help', onTap: () => _open(const HelpSupportScreen())),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                OutlinedButton(onPressed: () => confirmLogOut(context), child: const Text('Log out')),
+              ],
+            ),
     );
-  }
-
-  Widget _infoCard(UserProfile p) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.warmWhite,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.stone),
-      ),
-      child: Column(
-        children: [
-          _infoRow(Icons.email_outlined, 'Email', p.email.isEmpty ? 'Not added' : p.email),
-          const Divider(height: 1),
-          _infoRow(Icons.event_available_outlined, 'Member since', _formatMemberSince(p.memberSince)),
-        ],
-      ),
-    );
-  }
-
-  Widget _infoRow(IconData icon, String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: AppColors.slate),
-          const SizedBox(width: AppSpacing.md),
-          Text(label, style: AppText.bodyMuted),
-          const SizedBox(width: AppSpacing.lg),
-          // Expanded (not Spacer + Flexible): give the value ALL remaining
-          // width so a normal email shows in full instead of ellipsizing.
-          Expanded(
-            child: Text(value, textAlign: TextAlign.right, style: AppText.body, overflow: TextOverflow.ellipsis),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// "2025-01-12" -> "Jan 2025"; returns "—" if unparseable/empty.
-  String _formatMemberSince(String iso) {
-    final d = DateTime.tryParse(iso);
-    if (d == null) return '—';
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${months[d.month - 1]} ${d.year}';
   }
 }
 
-class _ActionTile extends StatelessWidget {
+class _ProfileCard extends StatelessWidget {
+  final UserProfile profile;
+  const _ProfileCard(this.profile);
+
+  @override
+  Widget build(BuildContext context) {
+    final since = DateTime.tryParse(profile.memberSince);
+    return AppCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: AppColors.yellow, borderRadius: AppRadius.card),
+            child: MediaQuery.withNoTextScaling(child: Text(profile.initials, style: AppText.h1)),
+          ),
+          const SizedBox(width: AppSpacing.lg),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(profile.name.isEmpty ? 'QuickServe user' : profile.name, style: AppText.h2),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(profile.mobileNumber, style: AppText.body),
+                    if (profile.mobileVerified) const Icon(Icons.verified, size: 16, color: AppColors.success, semanticLabel: 'Verified'),
+                  ],
+                ),
+                if (profile.email.isNotEmpty) Text(profile.email, style: AppText.body),
+                if (since != null) Text('Member since ${formatMonth(since)}', style: AppText.caption),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
 
-  const _ActionTile({required this.icon, required this.label, required this.onTap});
+  const _Row({required this.icon, required this.label, required this.onTap});
 
   @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-      leading: Icon(icon, color: AppColors.pine600),
-      title: Text(label, style: AppText.title),
-      trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.slate),
-      onTap: onTap,
-    );
-  }
+  Widget build(BuildContext context) => ListTile(
+    leading: Icon(icon),
+    title: Text(label),
+    trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
+    onTap: onTap,
+  );
 }

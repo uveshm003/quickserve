@@ -2,48 +2,63 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 
-/// Branded full-screen loading spinner.
 class AppLoader extends StatelessWidget {
   const AppLoader({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return const Center(child: CircularProgressIndicator(color: AppColors.pine500));
-  }
+  Widget build(BuildContext context) => const Center(child: CircularProgressIndicator());
 }
 
-/// Branded error state with an icon, message and retry action.
-class AppErrorView extends StatelessWidget {
+/// Says that there is nothing here, and what to do about it. Scrolls when it does not fit.
+class EmptyState extends StatelessWidget {
+  final IconData icon;
+  final String title;
   final String message;
-  final VoidCallback? onRetry;
-  const AppErrorView({super.key, required this.message, this.onRetry});
+  final Widget? action;
+
+  const EmptyState({super.key, required this.icon, required this.title, required this.message, this.action});
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.xxl),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              decoration: const BoxDecoration(color: AppColors.dangerSoft, shape: BoxShape.circle),
-              child: const Icon(Icons.wifi_off_rounded, color: AppColors.danger, size: 36),
-            ),
+            Icon(icon, color: AppColors.ink, size: 40),
             const SizedBox(height: AppSpacing.lg),
-            Text('Something went wrong', textAlign: TextAlign.center, style: AppText.h2),
+            Text(title, style: AppText.h2, textAlign: TextAlign.center),
             const SizedBox(height: AppSpacing.sm),
-            Text(message, textAlign: TextAlign.center, style: AppText.bodyMuted),
-            if (onRetry != null) ...[
-              const SizedBox(height: AppSpacing.xl),
-              SizedBox(
-                width: 180,
-                child: ElevatedButton(onPressed: onRetry, child: const Text('Try again')),
-              ),
-            ],
+            Text(message, style: AppText.bodyMuted, textAlign: TextAlign.center),
+            if (action != null) ...[const SizedBox(height: AppSpacing.xl), action!],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A page that could not load.
+class AppErrorView extends StatelessWidget {
+  final String message;
+  final VoidCallback? onRetry;
+
+  /// A way out when trying again will not help.
+  final Widget? secondary;
+
+  const AppErrorView({super.key, required this.message, this.onRetry, this.secondary});
+
+  @override
+  Widget build(BuildContext context) {
+    return EmptyState(
+      icon: Icons.error_outline,
+      title: 'This did not load',
+      message: message,
+      action: Column(
+        children: [
+          if (onRetry != null) ElevatedButton(onPressed: onRetry, child: const Text('Try again')),
+          if (secondary != null) ...[const SizedBox(height: AppSpacing.sm), secondary!],
+        ],
       ),
     );
   }

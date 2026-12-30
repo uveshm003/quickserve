@@ -1,3 +1,5 @@
+import '../core/utils/json_utils.dart';
+
 /// A past or upcoming service booking (one placed order).
 ///
 /// Defensive `fromJson` matching the app's conventions, so the mock in
@@ -26,13 +28,13 @@ class Booking {
 
   factory Booking.fromJson(Map<String, dynamic> json) {
     return Booking(
-      id: json['id'] ?? '',
-      serviceName: json['serviceName'] ?? '',
-      status: BookingStatus.fromCode(json['status'] ?? ''),
-      scheduledTime: json['scheduledTime'] ?? '',
-      itemCount: (json['itemCount'] as num?)?.toInt() ?? 0,
-      finalAmount: (json['finalAmount'] as num?)?.toInt() ?? 0,
-      paymentMethod: json['paymentMethod'] ?? '',
+      id: asString(json['id']),
+      serviceName: asString(json['serviceName']),
+      status: BookingStatus.fromCode(asString(json['status'])),
+      scheduledTime: asString(json['scheduledTime']),
+      itemCount: asInt(json['itemCount']),
+      finalAmount: asInt(json['finalAmount']),
+      paymentMethod: asString(json['paymentMethod']),
     );
   }
 }
