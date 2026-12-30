@@ -1,82 +1,48 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../core/utils/format_utils.dart';
 import '../../models/menu_models.dart';
-import '../app_card.dart';
 import '../app_image.dart';
-import '../service_card.dart';
+import '../price_row.dart';
 import 'content_section_view.dart';
+import 'package_rows.dart';
 
-/// Everything about one service. Closes with true when the user wants to add it.
+/// Everything about one service, with the same packages to add as on the menu.
 class OfferingDetailSheet extends StatelessWidget {
   final MenuOffering offering;
+  final void Function(ExtraOption extra, int delta) onChange;
 
-  const OfferingDetailSheet({super.key, required this.offering});
+  const OfferingDetailSheet({super.key, required this.offering, required this.onChange});
 
   @override
   Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.9,
-      maxChildSize: 0.95,
-      minChildSize: 0.5,
-      builder: (context, controller) => Column(
+    final rating = ratingNote(offering.rating, offering.bookingLabel);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: ListView(
-              controller: controller,
-              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.xxl),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ClipRRect(
-                  borderRadius: AppRadius.card,
-                  child: AppImage(offering.imageUrl, width: double.infinity, height: 200),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(offering.name, style: AppText.h1),
-                const SizedBox(height: AppSpacing.xs),
-                RatingLine(rating: offering.rating, note: offering.bookingLabel),
-                if (offering.description.isNotEmpty) ...[const SizedBox(height: AppSpacing.md), Text(offering.description, style: AppText.body)],
-                if (offering.extras.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.xxl),
-                  Text('Packages', style: AppText.h2),
-                  const SizedBox(height: AppSpacing.md),
-                  AppCard(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: [
-                        for (final (i, extra) in offering.extras.indexed) ...[
-                          if (i > 0) const Divider(),
-                          ListTile(
-                            title: Text(extra.label),
-                            subtitle: extra.duration > 0 ? Text(formatMinutes(extra.duration)) : null,
-                            trailing: Text(formatCurrency(extra.price), style: AppText.figures(17)),
-                          ),
-                        ],
-                      ],
+                if (rating.isNotEmpty) Text(rating, style: AppText.caption),
+                if (AppImage.isUsable(offering.imageUrl))
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.md),
+                    child: ClipRRect(
+                      borderRadius: AppRadius.controls,
+                      child: AppImage(offering.imageUrl, width: double.infinity, height: 180),
                     ),
                   ),
-                ],
-                for (final section in offering.offeringContent.sections) ContentSectionView(section),
+                if (offering.description.isNotEmpty) ...[const SizedBox(height: AppSpacing.md), Text(offering.description, style: AppText.body)],
               ],
             ),
           ),
-          if (offering.extras.isNotEmpty)
-            DecoratedBox(
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: AppColors.line)),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Add to cart')),
-                  ),
-                ),
-              ),
-            ),
+          if (offering.extras.isNotEmpty) const Divider(indent: AppSpacing.lg, endIndent: AppSpacing.lg),
+          PackageRows(offering: offering, onChange: onChange),
+          for (final section in offering.offeringContent.sections) ContentSectionView(section),
         ],
       ),
     );

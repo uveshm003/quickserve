@@ -25,7 +25,8 @@ SampleBackend resetApp() {
 
 /// The real fonts, so text is as wide in tests as on a phone.
 Future<void> loadAppFonts() async {
-  await (FontLoader('Archivo')..addFont(rootBundle.load('assets/fonts/Archivo.ttf'))).load();
+  await (FontLoader('AnekLatin')..addFont(rootBundle.load('assets/fonts/AnekLatin.ttf'))).load();
+  await (FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
 }
 
 /// Shows [screen] with the app's theme and routes.

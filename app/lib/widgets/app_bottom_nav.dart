@@ -17,17 +17,15 @@ class ShellScope extends InheritedWidget {
   bool updateShouldNotify(ShellScope oldWidget) => false;
 }
 
-/// The five tabs. The current one sits on a yellow plate.
+/// Home, Bookings and Account, each an icon beside its name.
 class AppBottomNav extends StatelessWidget {
   final int currentIndex;
   const AppBottomNav({super.key, this.currentIndex = 0});
 
-  static const _items = <(IconData, String, String)>[
-    (Icons.home_outlined, 'Home', '/home'),
-    (Icons.event_note_outlined, 'Bookings', '/bookings'),
-    (Icons.search, 'Search', '/search'),
-    (Icons.sell_outlined, 'Offers', '/offers'),
-    (Icons.person_outline, 'Profile', '/profile'),
+  static const _items = <(IconData, IconData, String, String)>[
+    (Icons.home_outlined, Icons.home, 'Home', '/home'),
+    (Icons.calendar_today_outlined, Icons.calendar_today, 'Bookings', '/bookings'),
+    (Icons.person_outline, Icons.person, 'Account', '/profile'),
   ];
 
   void _open(BuildContext context, int i) {
@@ -36,7 +34,7 @@ class AppBottomNav extends StatelessWidget {
     if (shell != null) {
       shell.onSelect(i);
     } else {
-      Navigator.pushReplacementNamed(context, _items[i].$3);
+      Navigator.pushReplacementNamed(context, _items[i].$4);
     }
   }
 
@@ -47,45 +45,43 @@ class AppBottomNav extends StatelessWidget {
       shape: const Border(top: BorderSide(color: AppColors.line)),
       child: SafeArea(
         top: false,
-        // Five labels share the width, so they stop growing before they collide.
+        // Three names share the width, so they stop growing before they collide.
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.2,
-          child: Row(
-            children: [
-              for (final (i, (icon, label, _)) in _items.indexed)
-                Expanded(
-                  child: Semantics(
-                    selected: i == currentIndex,
-                    button: true,
-                    child: InkWell(
-                      onTap: () => _open(context, i),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
+          child: SizedBox(
+            height: 56,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, (icon, current, label, _)) in _items.indexed)
+                  Expanded(
+                    child: Semantics(
+                      selected: i == currentIndex,
+                      button: true,
+                      child: InkWell(
+                        onTap: () => _open(context, i),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
-                              decoration: BoxDecoration(
-                                color: i == currentIndex ? AppColors.yellow : AppColors.surface,
-                                borderRadius: AppRadius.card,
+                            Icon(i == currentIndex ? current : icon, size: 21, color: i == currentIndex ? AppColors.petrol : AppColors.inkSoft),
+                            const SizedBox(width: AppSpacing.sm - 2),
+                            Flexible(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: i == currentIndex
+                                    ? AppText.button.copyWith(fontSize: 16, color: AppColors.petrol)
+                                    : AppText.title.copyWith(fontSize: 16, color: AppColors.inkSoft),
                               ),
-                              child: Icon(icon, size: 24, color: i == currentIndex ? AppColors.ink : AppColors.muted),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.tag.copyWith(color: i == currentIndex ? AppColors.ink : AppColors.muted),
                             ),
                           ],
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

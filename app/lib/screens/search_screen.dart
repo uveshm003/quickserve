@@ -6,17 +6,13 @@ import '../core/network/api_exception.dart';
 import '../core/session.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/error_utils.dart';
-import '../core/utils/format_utils.dart';
 import '../services/search_api_service.dart';
-import '../widgets/app_bottom_nav.dart';
-import '../widgets/app_card.dart';
 import '../widgets/app_states.dart';
+import '../widgets/panel.dart';
+import '../widgets/price_row.dart';
 
 class SearchScreen extends StatefulWidget {
-  /// Whether to focus the field on open. Disabled inside the tab shell, where
-  /// the screen is built off-stage and would otherwise steal focus.
-  final bool autofocus;
-  const SearchScreen({super.key, this.autofocus = true});
+  const SearchScreen({super.key});
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -71,14 +67,14 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Search')),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 2),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+          Panel(
+            color: AppColors.petrol,
+            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
             child: TextField(
               controller: _controller,
-              autofocus: widget.autofocus,
+              autofocus: true,
               textInputAction: TextInputAction.search,
               onChanged: _onChanged,
               decoration: InputDecoration(
@@ -106,48 +102,25 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget _body() {
     final results = _results;
     if (_error != null) return AppErrorView(message: _error!, onRetry: _search);
-    if (_query.isEmpty) {
-      return const EmptyState(icon: Icons.search, title: 'Find a service', message: 'Type what you need done, like cleaning or AC.');
-    }
-    if (results == null) return const AppLoader();
-    if (results.isEmpty) {
-      return EmptyState(icon: Icons.search_off, title: 'Nothing found', message: 'No service in your area matches "$_query".');
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
-      itemCount: results.length,
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-      itemBuilder: (_, i) => _ResultCard(results[i]),
-    );
-  }
-}
-
-class _ResultCard extends StatelessWidget {
-  final SearchResult result;
-  const _ResultCard(this.result);
-
-  @override
-  Widget build(BuildContext context) {
-    final offering = result.offering;
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      onTap: () => Navigator.pushNamed(context, '/menu', arguments: {'id': result.subcategoryId, 'name': result.name}),
-      child: Row(
-        children: [
-          const IconPlate(Icons.home_repair_service_outlined),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(result.name, style: AppText.title),
-                Text(offering == null ? result.category : 'From ${formatCurrency(offering.displayPrice)}', style: AppText.caption),
-              ],
-            ),
+    if (_query.isEmpty) return const EmptyState(title: 'Find a service', message: 'Type what you need done, like cleaning or AC.');
+    if (results == null) return const RowsLoader();
+    if (results.isEmpty) return EmptyState(title: 'Nothing found', message: 'No service in your area matches "$_query".');
+    return PanelList(
+      children: [
+        Panel.rows(
+          child: LinedRows(
+            children: [
+              for (final result in results)
+                PriceRow(
+                  name: result.name,
+                  note: result.offering == null ? result.category : ratingNote(result.offering!.rating, result.offering!.bookingLabel),
+                  from: result.offering?.displayPrice,
+                  onTap: () => Navigator.pushNamed(context, '/menu', arguments: {'id': result.subcategoryId, 'name': result.name}),
+                ),
+            ],
           ),
-          const Icon(Icons.chevron_right, color: AppColors.muted),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

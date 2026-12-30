@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/json_utils.dart';
 import '../../models/menu_models.dart';
-import '../app_card.dart';
+import '../panel.dart';
 
 /// One titled block of a service's details. The server picks the layout with [ContentSection.type]:
 /// `faq`, `steps`, `bullet_list`, `brands`, `technician_card`, `icon_list` or `exclusion_list`.
@@ -37,35 +37,34 @@ class ContentSectionView extends StatelessWidget {
       'icon_list' => _list(usable, Icons.info_outline),
       'technician_card' => _list(usable, Icons.verified_outlined),
       'exclusion_list' => _list(usable, Icons.close, color: AppColors.danger),
-      'brands' => Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
-        children: [for (final item in usable) AppTag(_text(item), background: AppColors.fill)],
-      ),
+      'brands' => _inset(Text(usable.map(_text).join(', '), style: AppText.body)),
       _ => null,
     };
     if (body == null) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xxl),
+      padding: const EdgeInsets.only(top: AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(section.title, style: AppText.h2),
-          const SizedBox(height: AppSpacing.md),
+          PanelTitle(section.title),
           body,
-          if (section.disclaimer.isNotEmpty) ...[const SizedBox(height: AppSpacing.sm), Text(section.disclaimer, style: AppText.caption)],
+          if (section.disclaimer.isNotEmpty) _inset(Text(section.disclaimer, style: AppText.caption)),
         ],
       ),
     );
   }
 
-  Widget _list(List<dynamic> items, IconData? icon, {Color color = AppColors.ink}) => Column(
+  static Widget _inset(Widget child) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
+    child: child,
+  );
+
+  Widget _list(List<dynamic> items, IconData? icon, {Color color = AppColors.petrol}) => Column(
     children: [
       for (final item in items)
-        Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-          child: Row(
+        _inset(
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
@@ -76,7 +75,7 @@ class ContentSectionView extends StatelessWidget {
                   child: icon == null
                       ? const Align(
                           alignment: Alignment.centerLeft,
-                          child: SizedBox.square(dimension: 6, child: ColoredBox(color: AppColors.ink)),
+                          child: SizedBox.square(dimension: 6, child: ColoredBox(color: AppColors.petrol)),
                         )
                       : Align(
                           alignment: Alignment.centerLeft,
@@ -94,17 +93,13 @@ class ContentSectionView extends StatelessWidget {
   Widget _steps(List<dynamic> items) => Column(
     children: [
       for (final (i, item) in items.indexed)
-        Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-          child: Row(
+        _inset(
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                margin: const EdgeInsets.only(right: AppSpacing.md),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: AppColors.yellow, borderRadius: BorderRadius.circular(AppRadius.sm)),
-                child: Text(asString(item is Map ? item['step'] : null, '${i + 1}'), style: AppText.figures(15)),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 28),
+                child: Text(asString(item is Map ? item['step'] : null, '${i + 1}'), style: AppText.figures(18, color: AppColors.petrol)),
               ),
               Expanded(
                 child: Column(
@@ -130,21 +125,16 @@ class FaqList extends StatelessWidget {
   const FaqList(this.items, {super.key});
 
   @override
-  Widget build(BuildContext context) => AppCard(
-    padding: EdgeInsets.zero,
-    child: Column(
-      children: [
-        for (final (i, (question, answer)) in items.indexed) ...[
-          if (i > 0) const Divider(),
-          ExpansionTile(
-            tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            childrenPadding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
-            expandedCrossAxisAlignment: CrossAxisAlignment.start,
-            title: Text(question, style: AppText.title),
-            children: [Text(answer, style: AppText.bodyMuted)],
-          ),
-        ],
-      ],
-    ),
+  Widget build(BuildContext context) => LinedRows(
+    children: [
+      for (final (question, answer) in items)
+        ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          childrenPadding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          title: Text(question, style: AppText.title),
+          children: [Text(answer, style: AppText.bodyMuted)],
+        ),
+    ],
   );
 }

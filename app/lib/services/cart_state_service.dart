@@ -1,8 +1,13 @@
+import 'package:flutter/foundation.dart';
+
 import '../models/cart_models.dart';
 import '../models/menu_models.dart';
 
 class CartStateService {
   static final List<CartItem> items = [];
+
+  /// Changes with the cart, so its total stays right on every page that shows it.
+  static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
   static String? currentSubcategoryId;
 
@@ -19,13 +24,11 @@ class CartStateService {
   /// Menu prices, before tax. The server's own total replaces it in the cart.
   static int subtotal() => items.fold(0, (sum, item) => sum + item.unitPrice * item.quantity);
 
-  /// How many of an offering are in the cart, across its packages.
-  static int countOf(String offeringId) => items.where((i) => i.offeringId == offeringId).fold(0, (sum, i) => sum + i.quantity);
-
   static void clearCart() {
     items.clear();
     summary = null;
     currentSubcategoryId = null;
+    revision.value++;
   }
 
   static bool canAddToSubcategory(String subcategoryId) {
@@ -49,6 +52,7 @@ class CartStateService {
 
     if (index >= 0) {
       items[index].quantity++;
+      revision.value++;
       return;
     }
 
@@ -62,6 +66,7 @@ class CartStateService {
         quantity: 1,
       ),
     );
+    revision.value++;
   }
 
   static void increaseQuantity(String offeringId, String extraId) {
@@ -72,6 +77,7 @@ class CartStateService {
     }
 
     items[index].quantity++;
+    revision.value++;
   }
 
   static void decreaseQuantity(String offeringId, String extraId) {
@@ -91,6 +97,7 @@ class CartStateService {
       currentSubcategoryId = null;
       summary = null;
     }
+    revision.value++;
   }
 
   static void deleteItem(String offeringId, String extraId) {
@@ -100,5 +107,6 @@ class CartStateService {
       currentSubcategoryId = null;
       summary = null;
     }
+    revision.value++;
   }
 }

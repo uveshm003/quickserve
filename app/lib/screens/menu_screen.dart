@@ -8,13 +8,15 @@ import '../core/utils/format_utils.dart';
 import '../core/utils/json_utils.dart';
 import '../models/menu_models.dart';
 import '../services/cart_state_service.dart';
+import '../services/location_service.dart';
 import '../services/menu_api_service.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/app_states.dart';
-import '../widgets/menu/add_to_cart_sheet.dart';
-import '../widgets/menu/offering_card.dart';
+import '../widgets/app_sheet.dart';
+import '../widgets/dock.dart';
 import '../widgets/menu/offering_detail_sheet.dart';
-import '../widgets/pay_bar.dart';
+import '../widgets/menu/offering_panel.dart';
+import '../widgets/panel.dart';
 
 /// The services in one subcategory. Route arguments: `{'id': subcategoryId, 'name': title}`.
 class MenuScreen extends StatefulWidget {
@@ -71,23 +73,17 @@ class _MenuScreenState extends State<MenuScreen> {
     _load();
   }
 
-  Future<void> _add(MenuOffering offering) async {
-    if (offering.extras.isEmpty) return;
-
-    var extra = offering.extras.first;
-    if (offering.extras.length > 1) {
-      final chosen = await showModalBottomSheet<ExtraOption>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        builder: (_) => AddToCartSheet(name: offering.name, extras: offering.extras),
-      );
-      if (chosen == null || !mounted) return;
-      extra = chosen;
+  Future<void> _change(MenuOffering offering, ExtraOption extra, int delta) async {
+    if (CartStateService.getQuantity(offering.id, extra.priceId) > 0) {
+      if (delta > 0) {
+        CartStateService.increaseQuantity(offering.id, extra.priceId);
+      } else {
+        CartStateService.decreaseQuantity(offering.id, extra.priceId);
+      }
+      return;
     }
 
-    // One visit covers one kind of service. Asked last, so backing out never empties the cart.
+    // One visit covers one kind of service.
     if (CartStateService.hasItems() && !CartStateService.canAddToSubcategory(_subcategoryId)) {
       final replace = await confirmDialog(
         context,
@@ -98,68 +94,55 @@ class _MenuScreenState extends State<MenuScreen> {
       if (!replace || !mounted) return;
       CartStateService.clearCart();
     }
-
-    setState(() => CartStateService.addItem(offering, extra, _subcategoryId));
+    CartStateService.addItem(offering, extra, _subcategoryId);
   }
 
-  Future<void> _showDetails(MenuOffering offering) async {
-    final add = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => OfferingDetailSheet(offering: offering),
-    );
-    if (add == true && mounted) await _add(offering);
-  }
-
-  Future<void> _openCart() async {
-    await Navigator.pushNamed(context, '/cart');
-    // Quantities may have changed there.
-    if (mounted) setState(() {});
-  }
+  void _showDetails(MenuOffering offering) => showAppSheet<void>(
+    context,
+    title: offering.name,
+    builder: (_) => OfferingDetailSheet(offering: offering, onChange: (extra, delta) => _change(offering, extra, delta)),
+  );
 
   @override
   Widget build(BuildContext context) {
     final menu = _menu;
     return Scaffold(
-      appBar: AppBar(title: Text(_title)),
-      bottomNavigationBar: CartStateService.hasItems()
-          ? PayBar(
-              label: '${formatCount(CartStateService.itemCount(), 'item')}, before tax',
-              amount: CartStateService.subtotal(),
-              cta: 'View cart',
-              onPressed: _openCart,
-            )
-          : null,
+      appBar: AppBar(
+        title: Text(_title),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.lg),
+            child: Text(LocationService.pincode, style: AppText.caption.copyWith(color: AppColors.onPetrolSoft)),
+          ),
+        ],
+      ),
+      bottomNavigationBar: ValueListenableBuilder(
+        valueListenable: CartStateService.revision,
+        builder: (context, _, _) => CartStateService.hasItems()
+            ? Dock(
+                amount: CartStateService.subtotal(),
+                note: '${formatCount(CartStateService.itemCount(), 'service')}, before tax',
+                action: 'View cart',
+                onPressed: () => Navigator.pushNamed(context, '/cart'),
+              )
+            : const SizedBox.shrink(),
+      ),
       body: _error != null
           ? AppErrorView(message: _error!, onRetry: _subcategoryId.isEmpty ? null : _retry)
           : menu == null
-          ? const AppLoader()
+          ? const RowsLoader()
           : menu.offerings.isEmpty
-          ? const EmptyState(
-              icon: Icons.home_repair_service_outlined,
-              title: 'Nothing to book here yet',
-              message: 'Check back soon, or try another category.',
-            )
-          : RefreshIndicator(
+          ? const EmptyState(title: 'Nothing to book here yet', message: 'Check back soon, or try another category.')
+          : PanelList(
               onRefresh: _load,
-              color: AppColors.ink,
-              child: ListView.separated(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                itemCount: menu.offerings.length,
-                separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-                itemBuilder: (_, i) {
-                  final offering = menu.offerings[i];
-                  return OfferingCard(
+              children: [
+                for (final offering in menu.offerings)
+                  OfferingPanel(
                     offering: offering,
-                    inCart: CartStateService.countOf(offering.id),
-                    onAdd: () => _add(offering),
-                    onViewDetails: () => _showDetails(offering),
-                  );
-                },
-              ),
+                    onChange: (extra, delta) => _change(offering, extra, delta),
+                    onDetails: () => _showDetails(offering),
+                  ),
+              ],
             ),
     );
   }

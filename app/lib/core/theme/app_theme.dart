@@ -1,33 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// QuickServe's look: work gear. Hi-vis yellow and black on plain grey and white, square corners,
-/// flat borders, and one sturdy typeface (Archivo) in a normal and a narrow width.
+/// QuickServe's look: what it costs, when it happens and how far along it is, in that order.
+///
+/// Full-width white panels on a cool floor, rows instead of cards, prices in one column on the
+/// right. Petrol is for anything to press. Marigold means a job is under way and nothing else.
 ///
 /// Screens use these tokens and never raw colours or text styles.
 class AppColors {
   AppColors._();
 
-  static const Color yellow = Color(0xFFFFC800);
-  static const Color yellowSoft = Color(0xFFFFF1BF);
+  static const Color petrol = Color(0xFF00566B);
 
-  static const Color ink = Color(0xFF17181A);
-  static const Color inkSoft = Color(0xFF3A3D41);
-  static const Color muted = Color(0xFF5A6067);
-  static const Color onInkMuted = Color(0xFFB9BEC4);
+  /// The dock at the bottom of the ordering pages, and messages.
+  static const Color deep = Color(0xFF063642);
 
-  static const Color page = Color(0xFFEFF1F2);
+  /// Something that can be chosen, such as a time or "Add".
+  static const Color wash = Color(0xFFDCEBEC);
+  static const Color onPetrolSoft = Color(0xFFD3E6E9);
+
+  static const Color ink = Color(0xFF10242B);
+  static const Color inkSoft = Color(0xFF4C626A);
+
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color fill = Color(0xFFE3E6E8);
-  static const Color line = Color(0xFFCDD2D6);
-  static const Color lineStrong = Color(0xFF858C93);
 
-  static const Color success = Color(0xFF1B6E39);
-  static const Color successSoft = Color(0xFFDDF0E3);
-  static const Color info = Color(0xFF1C5794);
-  static const Color infoSoft = Color(0xFFDFEAF6);
-  static const Color danger = Color(0xFFB3202C);
-  static const Color dangerSoft = Color(0xFFFAE1E3);
+  /// The gaps between panels.
+  static const Color floor = Color(0xFFE9EFEE);
+  static const Color line = Color(0xFFCBD7D9);
+  static const Color lineStrong = Color(0xFF718890);
+
+  static const Color marigold = Color(0xFFF2A20C);
+  static const Color marigoldSoft = Color(0xFFFFEBC4);
+
+  static const Color success = Color(0xFF1C6A43);
+  static const Color danger = Color(0xFFA92A1C);
+  static const Color dangerSoft = Color(0xFFFBE4E0);
 }
 
 class AppSpacing {
@@ -41,93 +48,114 @@ class AppSpacing {
   static const double xxxl = 32;
 }
 
-class AppRadius {
-  AppRadius._();
-  static const double sm = 3;
-  static const double md = 4;
-  static const double lg = 8; // sheets and dialogs
+class AppLayout {
+  AppLayout._();
 
-  static BorderRadius get card => BorderRadius.circular(md);
+  /// Rows stop growing here, so a price stays near the name it belongs to on a tablet.
+  static const double contentWidth = 640;
+
+  /// Large text needs rows that stack instead of sharing one line.
+  static bool isLargeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 13;
 }
 
-/// Archivo is a variable font, so weight and width are set as axes. Use these styles as they are,
-/// or change only size and colour; for another weight add a style here.
+class AppRadius {
+  AppRadius._();
+
+  /// Things to press and fields. Panels have square corners.
+  static const double control = 8;
+  static const double sheet = 16;
+
+  static BorderRadius get controls => BorderRadius.circular(control);
+}
+
+/// Anek Latin is a variable font, so weight and width are set as axes. Use these styles as they
+/// are, or change only size and colour; for another weight add a style here.
 class AppText {
   AppText._();
 
-  static const String fontFamily = 'Archivo';
+  static const String fontFamily = 'AnekLatin';
 
-  static TextStyle _style(double size, int weight, {double width = 100, Color color = AppColors.ink, double height = 1.4}) => TextStyle(
+  static TextStyle _style(double size, int weight, {double width = 100, Color color = AppColors.ink, double height = 1.35}) => TextStyle(
     fontFamily: fontFamily,
     fontSize: size,
     height: height,
     color: color,
     fontWeight: FontWeight.values[weight ~/ 100 - 1],
     fontVariations: [FontVariation('wght', weight.toDouble()), FontVariation('wdth', width)],
+    leadingDistribution: TextLeadingDistribution.even,
   );
 
-  static final TextStyle display = _style(34, 800, width: 88, height: 1.08);
-  static final TextStyle h1 = _style(26, 800, width: 88, height: 1.12);
-  static final TextStyle h2 = _style(20, 700, width: 90, height: 1.2);
-  static final TextStyle title = _style(15.5, 600, height: 1.3);
+  static final TextStyle display = _style(40, 700, width: 88, height: 1.1);
+  static final TextStyle h1 = _style(26, 700, width: 94, height: 1.2);
+  static final TextStyle h2 = _style(20, 700, height: 1.25);
+  static final TextStyle title = _style(16.5, 600, height: 1.25);
 
-  static final TextStyle body = _style(15, 400, height: 1.45);
-  static final TextStyle bodyMuted = _style(15, 400, color: AppColors.muted, height: 1.45);
-  static final TextStyle caption = _style(13, 500, color: AppColors.muted, height: 1.35);
-  static final TextStyle tag = _style(12.5, 700, width: 92, height: 1.2);
-  static final TextStyle button = _style(16, 700, width: 94, height: 1.2);
+  static final TextStyle body = _style(16, 400);
+  static final TextStyle bodyMuted = _style(16, 400, color: AppColors.inkSoft);
+  static final TextStyle caption = _style(14.5, 400, color: AppColors.inkSoft, height: 1.3);
+  static final TextStyle label = _style(14.5, 600, height: 1.3);
+  static final TextStyle button = _style(17, 700, height: 1.2);
 
-  /// Prices, counts and codes. Figures share one width so columns line up.
+  /// Prices, times, counts and codes. Slightly narrow, with figures of one width so columns line up.
   static TextStyle figures(double size, {Color color = AppColors.ink}) =>
-      _style(size, 700, width: 90, color: color, height: 1.2).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+      _style(size, 700, width: 88, color: color, height: 1.2).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 }
 
 ThemeData buildAppTheme() {
   const scheme = ColorScheme(
     brightness: Brightness.light,
-    primary: AppColors.ink,
+    primary: AppColors.petrol,
     onPrimary: AppColors.surface,
-    primaryContainer: AppColors.yellow,
-    onPrimaryContainer: AppColors.ink,
-    secondary: AppColors.yellow,
-    onSecondary: AppColors.ink,
-    secondaryContainer: AppColors.yellow,
-    onSecondaryContainer: AppColors.ink,
-    tertiary: AppColors.info,
+    primaryContainer: AppColors.wash,
+    onPrimaryContainer: AppColors.petrol,
+    secondary: AppColors.petrol,
+    onSecondary: AppColors.surface,
+    secondaryContainer: AppColors.wash,
+    onSecondaryContainer: AppColors.petrol,
+    tertiary: AppColors.petrol,
     onTertiary: AppColors.surface,
+    tertiaryContainer: AppColors.wash,
+    onTertiaryContainer: AppColors.petrol,
     error: AppColors.danger,
     onError: AppColors.surface,
     errorContainer: AppColors.dangerSoft,
     onErrorContainer: AppColors.danger,
     surface: AppColors.surface,
     onSurface: AppColors.ink,
-    onSurfaceVariant: AppColors.muted,
+    onSurfaceVariant: AppColors.inkSoft,
     surfaceContainerLowest: AppColors.surface,
     surfaceContainerLow: AppColors.surface,
     surfaceContainer: AppColors.surface,
     surfaceContainerHigh: AppColors.surface,
-    surfaceContainerHighest: AppColors.fill,
+    surfaceContainerHighest: AppColors.floor,
     outline: AppColors.lineStrong,
     outlineVariant: AppColors.line,
-    inverseSurface: AppColors.ink,
+    inverseSurface: AppColors.deep,
     onInverseSurface: AppColors.surface,
-    inversePrimary: AppColors.yellow,
+    inversePrimary: AppColors.wash,
     surfaceTint: Colors.transparent,
   );
 
-  final buttonShape = RoundedRectangleBorder(borderRadius: AppRadius.card);
+  final controlShape = RoundedRectangleBorder(borderRadius: AppRadius.controls);
+  // A keyboard user has to see which button is focused, on white, on petrol and on the dock.
+  final focusRing = WidgetStateProperty.resolveWith<BorderSide?>(
+    (states) =>
+        states.contains(WidgetState.focused) ? const BorderSide(color: AppColors.ink, width: 2, strokeAlign: BorderSide.strokeAlignOutside) : null,
+  );
   OutlineInputBorder inputBorder(Color color, [double width = 1]) => OutlineInputBorder(
-    borderRadius: AppRadius.card,
+    borderRadius: AppRadius.controls,
     borderSide: BorderSide(color: color, width: width),
   );
-  final dialogShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg));
 
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
     fontFamily: AppText.fontFamily,
-    scaffoldBackgroundColor: AppColors.page,
+    scaffoldBackgroundColor: AppColors.floor,
     splashFactory: InkRipple.splashFactory,
+    splashColor: AppColors.petrol.withValues(alpha: 0.10),
+    highlightColor: AppColors.petrol.withValues(alpha: 0.05),
+    focusColor: AppColors.petrol.withValues(alpha: 0.14),
     textTheme: TextTheme(
       displaySmall: AppText.display,
       headlineMedium: AppText.h1,
@@ -139,11 +167,11 @@ ThemeData buildAppTheme() {
       bodyMedium: AppText.body,
       bodySmall: AppText.caption,
       labelLarge: AppText.button,
-      labelMedium: AppText.caption,
+      labelMedium: AppText.label,
       labelSmall: AppText.caption,
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: AppColors.ink,
+      backgroundColor: AppColors.petrol,
       foregroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -152,45 +180,26 @@ ThemeData buildAppTheme() {
       titleTextStyle: AppText.h2.copyWith(color: AppColors.surface),
       systemOverlayStyle: SystemUiOverlayStyle.light,
     ),
-    elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.yellow,
-        foregroundColor: AppColors.ink,
-        disabledBackgroundColor: AppColors.fill,
-        disabledForegroundColor: AppColors.muted,
-        elevation: 0,
-        minimumSize: const Size(64, 52),
+    // `FilledButton` is the next step, `FilledButton.tonal` a choice, `TextButton` anything smaller.
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        disabledBackgroundColor: AppColors.floor,
+        disabledForegroundColor: AppColors.inkSoft,
+        minimumSize: const Size(64, 48),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.sm),
         textStyle: AppText.button,
-        shape: buttonShape,
-      ),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.ink,
-        side: const BorderSide(color: AppColors.ink, width: 1.5),
-        minimumSize: const Size(64, 52),
-        textStyle: AppText.button,
-        shape: buttonShape,
-      ),
+        shape: controlShape,
+      ).copyWith(side: focusRing),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.ink,
+        foregroundColor: AppColors.petrol,
+        disabledForegroundColor: AppColors.inkSoft,
         minimumSize: const Size(48, 48),
-        textStyle: AppText.button.copyWith(fontSize: 15, decoration: TextDecoration.underline),
-        shape: buttonShape,
-      ),
-    ),
-    floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: AppColors.yellow,
-      foregroundColor: AppColors.ink,
-      elevation: 0,
-      highlightElevation: 0,
-      focusElevation: 0,
-      hoverElevation: 0,
-      extendedTextStyle: AppText.button,
-      shape: buttonShape,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+        textStyle: AppText.button.copyWith(fontSize: 16),
+        shape: controlShape,
+      ).copyWith(side: focusRing),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -198,60 +207,45 @@ ThemeData buildAppTheme() {
       hintStyle: AppText.bodyMuted,
       labelStyle: AppText.bodyMuted,
       floatingLabelStyle: AppText.caption,
-      errorStyle: AppText.caption.copyWith(color: AppColors.danger),
+      errorStyle: AppText.label.copyWith(color: AppColors.danger),
       errorMaxLines: 2,
-      prefixIconColor: AppColors.muted,
-      suffixIconColor: AppColors.muted,
-      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.lg),
+      prefixIconColor: AppColors.inkSoft,
+      suffixIconColor: AppColors.inkSoft,
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.md),
+      border: inputBorder(AppColors.lineStrong),
       enabledBorder: inputBorder(AppColors.lineStrong),
       disabledBorder: inputBorder(AppColors.line),
-      focusedBorder: inputBorder(AppColors.ink, 2),
+      focusedBorder: inputBorder(AppColors.petrol, 2),
       errorBorder: inputBorder(AppColors.danger),
       focusedErrorBorder: inputBorder(AppColors.danger, 2),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.ink),
-    radioTheme: RadioThemeData(
-      fillColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.disabled)
-            ? AppColors.line
-            : states.contains(WidgetState.selected)
-            ? AppColors.ink
-            : AppColors.lineStrong,
-      ),
-    ),
-    switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? AppColors.ink : AppColors.surface),
-      trackColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? AppColors.yellow : AppColors.lineStrong),
-      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.petrol, linearTrackColor: AppColors.wash),
+    radioTheme: RadioThemeData(fillColor: _choiceColor()),
+    checkboxTheme: CheckboxThemeData(
+      side: const BorderSide(color: AppColors.lineStrong, width: 1.5),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2)),
     ),
     dividerTheme: const DividerThemeData(color: AppColors.line, thickness: 1, space: 1),
     listTileTheme: ListTileThemeData(
-      iconColor: AppColors.ink,
+      iconColor: AppColors.petrol,
       titleTextStyle: AppText.title,
       subtitleTextStyle: AppText.caption,
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       minVerticalPadding: AppSpacing.md,
     ),
     expansionTileTheme: const ExpansionTileThemeData(
-      iconColor: AppColors.ink,
-      collapsedIconColor: AppColors.muted,
+      iconColor: AppColors.petrol,
+      collapsedIconColor: AppColors.petrol,
       textColor: AppColors.ink,
       shape: Border(),
       collapsedShape: Border(),
     ),
-    chipTheme: ChipThemeData(
-      backgroundColor: AppColors.surface,
-      selectedColor: AppColors.yellow,
-      checkmarkColor: AppColors.ink,
-      labelStyle: AppText.title.copyWith(fontSize: 14),
-      side: const BorderSide(color: AppColors.lineStrong),
-      shape: buttonShape,
-    ),
     popupMenuTheme: PopupMenuThemeData(
       color: AppColors.surface,
       textStyle: AppText.body,
-      elevation: 2,
+      elevation: 3,
       shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.card,
+        borderRadius: AppRadius.controls,
         side: const BorderSide(color: AppColors.line),
       ),
     ),
@@ -260,33 +254,41 @@ ThemeData buildAppTheme() {
       elevation: 0,
       titleTextStyle: AppText.h2,
       contentTextStyle: AppText.body,
-      shape: dialogShape,
+      shape: controlShape,
     ),
     datePickerTheme: DatePickerThemeData(
       backgroundColor: AppColors.surface,
-      headerBackgroundColor: AppColors.ink,
+      headerBackgroundColor: AppColors.petrol,
       headerForegroundColor: AppColors.surface,
-      shape: dialogShape,
+      shape: controlShape,
     ),
     timePickerTheme: TimePickerThemeData(
       backgroundColor: AppColors.surface,
-      shape: dialogShape,
-      dayPeriodColor: WidgetStateColor.resolveWith((states) => states.contains(WidgetState.selected) ? AppColors.yellow : AppColors.surface),
+      shape: controlShape,
+      dayPeriodColor: WidgetStateColor.resolveWith((states) => states.contains(WidgetState.selected) ? AppColors.wash : AppColors.surface),
       dayPeriodTextColor: AppColors.ink,
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: AppColors.surface,
-      elevation: 0,
+      elevation: 8,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg))),
+      constraints: BoxConstraints(maxWidth: AppLayout.contentWidth),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.sheet))),
     ),
     snackBarTheme: SnackBarThemeData(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: AppColors.ink,
-      actionTextColor: AppColors.yellow,
+      behavior: SnackBarBehavior.fixed,
+      backgroundColor: AppColors.deep,
+      actionTextColor: AppColors.wash,
       elevation: 0,
       contentTextStyle: AppText.body.copyWith(color: AppColors.surface),
-      shape: buttonShape,
     ),
   );
 }
+
+WidgetStateProperty<Color?> _choiceColor() => WidgetStateProperty.resolveWith(
+  (states) => states.contains(WidgetState.disabled)
+      ? AppColors.line
+      : states.contains(WidgetState.selected)
+      ? AppColors.petrol
+      : AppColors.lineStrong,
+);

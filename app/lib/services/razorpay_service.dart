@@ -60,7 +60,7 @@ class RazorpayService {
       'name': name,
       'description': description,
       'order_id': ?orderId,
-      'theme': {'color': '#17181A'}, // AppColors.ink
+      'theme': {'color': '#00566B'}, // AppColors.petrol
       'prefill': {if (contact != null && contact.isNotEmpty) 'contact': contact, if (email != null && email.isNotEmpty) 'email': email},
     };
 

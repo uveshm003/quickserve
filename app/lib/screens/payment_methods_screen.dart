@@ -6,8 +6,8 @@ import '../core/theme/app_theme.dart';
 import '../core/utils/error_utils.dart';
 import '../models/saved_payment_models.dart';
 import '../services/saved_payment_service.dart';
-import '../widgets/app_card.dart';
 import '../widgets/app_states.dart';
+import '../widgets/panel.dart';
 
 /// Payment methods used before. New ones are entered in Razorpay's own checkout.
 class PaymentMethodsScreen extends StatefulWidget {
@@ -39,12 +39,6 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
     }
   }
 
-  static IconData _icon(String type) => switch (type) {
-    'upi' => Icons.account_balance_outlined,
-    'card' => Icons.credit_card,
-    _ => Icons.account_balance_wallet_outlined,
-  };
-
   @override
   Widget build(BuildContext context) {
     final methods = _methods;
@@ -53,33 +47,23 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
       body: _error != null
           ? AppErrorView(message: _error!, onRetry: _load)
           : methods == null
-          ? const AppLoader()
-          : ListView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+          ? const RowsLoader(rows: 2)
+          : PanelList(
               children: [
-                for (final method in methods)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: AppCard(
-                      child: Row(
-                        children: [
-                          IconPlate(_icon(method.type)),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(method.title, style: AppText.title),
-                                Text(method.subtitle, style: AppText.caption),
-                              ],
-                            ),
+                if (methods.isNotEmpty)
+                  Panel.rows(
+                    child: LinedRows(
+                      children: [
+                        for (final method in methods)
+                          ListTile(
+                            title: Text(method.title),
+                            subtitle: Text(method.subtitle),
+                            trailing: method.isDefault ? Text('Default', style: AppText.caption) : null,
                           ),
-                          if (method.isDefault) const AppTag('Default'),
-                        ],
-                      ),
+                      ],
                     ),
                   ),
-                Text('To use another card or UPI ID, enter it when you pay for a booking.', style: AppText.bodyMuted),
+                Panel(child: Text('To use another card or UPI ID, enter it when you pay for a booking.', style: AppText.bodyMuted)),
               ],
             ),
     );

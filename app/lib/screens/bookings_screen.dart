@@ -8,9 +8,10 @@ import '../core/utils/format_utils.dart';
 import '../models/booking_models.dart';
 import '../services/booking_api_service.dart';
 import '../widgets/app_bottom_nav.dart';
-import '../widgets/app_card.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/app_states.dart';
+import '../widgets/panel.dart';
+import '../widgets/status_track.dart';
 
 class BookingsScreen extends StatefulWidget {
   const BookingsScreen({super.key});
@@ -79,63 +80,116 @@ class _BookingsScreenState extends State<BookingsScreen> {
       body: _error != null
           ? AppErrorView(message: _error!, onRetry: _retry)
           : bookings == null
-          ? const AppLoader()
+          ? const RowsLoader()
           : bookings.isEmpty
           ? EmptyState(
-              icon: Icons.event_note_outlined,
               title: 'No bookings yet',
               message: 'When you book a service, it shows up here.',
-              action: ElevatedButton(onPressed: _openHome, child: const Text('Find a service')),
+              action: FilledButton(onPressed: _openHome, child: const Text('Find a service')),
             )
-          : RefreshIndicator(
-              onRefresh: _load,
-              color: AppColors.ink,
-              child: ListView.separated(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                itemCount: bookings.length,
-                separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-                itemBuilder: (_, i) => _BookingCard(bookings[i]),
-              ),
-            ),
+          : PanelList(onRefresh: _load, children: _groups(bookings)),
     );
+  }
+
+  /// Today first, then what is coming, soonest first, then what is over, latest first.
+  static List<Widget> _groups(List<Booking> bookings) {
+    final now = DateTime.now();
+    final midnight = DateTime(now.year, now.month, now.day);
+    final today = <Booking>[], ahead = <Booking>[], before = <Booking>[];
+    for (final booking in bookings) {
+      final time = DateTime.tryParse(booking.scheduledTime);
+      final over = booking.status == BookingStatus.completed || booking.status == BookingStatus.cancelled;
+      if (booking.status == BookingStatus.inProgress || (!over && DateUtils.isSameDay(time, now))) {
+        today.add(booking);
+      } else if (over || (time != null && time.isBefore(midnight))) {
+        before.add(booking);
+      } else {
+        ahead.add(booking);
+      }
+    }
+    int byTime(Booking a, Booking b) => a.scheduledTime.compareTo(b.scheduledTime);
+    today.sort(byTime);
+    ahead.sort(byTime);
+    before.sort((a, b) => byTime(b, a));
+
+    return [
+      for (final (title, group) in [('Today', today), ('Coming up', ahead), ('Before', before)])
+        if (group.isNotEmpty)
+          Panel.rows(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PanelTitle(title),
+                LinedRows(children: [for (final booking in group) _BookingRow(booking)]),
+              ],
+            ),
+          ),
+    ];
   }
 }
 
-class _BookingCard extends StatelessWidget {
+/// The date in its own column, then what it is, what it costs and how far along it is.
+class _BookingRow extends StatelessWidget {
   final Booking booking;
-  const _BookingCard(this.booking);
+  const _BookingRow(this.booking);
 
   @override
   Widget build(BuildContext context) {
     final time = DateTime.tryParse(booking.scheduledTime);
-    return AppCard(
-      child: Column(
+    final over = booking.status == BookingStatus.completed || booking.status == BookingStatus.cancelled;
+    final payment = booking.paymentMethod.toLowerCase();
+    final cash = payment.contains('cod') || payment.contains('cash');
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _status(booking.status),
-          const SizedBox(height: AppSpacing.sm),
-          Text(booking.serviceName, style: AppText.title.copyWith(fontSize: 17)),
-          if (time != null) Text(formatVisit(time), style: AppText.bodyMuted),
-          const SizedBox(height: AppSpacing.md),
-          const Divider(),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Expanded(child: Text(formatCount(booking.itemCount, 'service'), style: AppText.bodyMuted)),
-              Text(formatCurrency(booking.finalAmount), style: AppText.figures(17)),
-            ],
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 52),
+            child: time == null
+                ? const SizedBox.shrink()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${time.day}', style: AppText.figures(26, color: over ? AppColors.inkSoft : AppColors.ink)),
+                      Text(formatShortMonth(time), style: AppText.caption),
+                    ],
+                  ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: Text(booking.serviceName, style: AppText.title)),
+                    const SizedBox(width: AppSpacing.md),
+                    Text(formatCurrency(booking.finalAmount), style: AppText.figures(18)),
+                  ],
+                ),
+                Text(
+                  [if (time != null) '${formatWeekday(time)} ${formatTime(time)}', formatCount(booking.itemCount, 'service')].join(', '),
+                  style: AppText.caption,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                switch (booking.status) {
+                  BookingStatus.confirmed || BookingStatus.inProgress => StatusTrack(status: booking.status),
+                  BookingStatus.completed => Text(booking.status.label, style: AppText.label.copyWith(color: AppColors.success)),
+                  BookingStatus.cancelled => Text(booking.status.label, style: AppText.label.copyWith(color: AppColors.danger)),
+                  BookingStatus.unknown => Text('Status not known yet', style: AppText.label),
+                },
+                if (cash && !over) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text('Pay ${formatCurrency(booking.finalAmount)} in cash after the visit', style: AppText.body),
+                ],
+              ],
+            ),
           ),
         ],
       ),
     );
   }
-
-  static Widget _status(BookingStatus status) => switch (status) {
-    BookingStatus.confirmed => AppTag(status.label, color: AppColors.info, background: AppColors.infoSoft),
-    BookingStatus.inProgress => AppTag(status.label),
-    BookingStatus.completed => AppTag(status.label, color: AppColors.success, background: AppColors.successSoft),
-    BookingStatus.cancelled => AppTag(status.label, color: AppColors.danger, background: AppColors.dangerSoft),
-    BookingStatus.unknown => AppTag(status.label, background: AppColors.fill),
-  };
 }

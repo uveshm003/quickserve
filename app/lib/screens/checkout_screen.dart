@@ -15,14 +15,12 @@ import '../services/cart_state_service.dart';
 import '../services/order_api_service.dart';
 import '../services/payment_api_service.dart';
 import '../services/razorpay_service.dart';
-import '../widgets/app_card.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/app_states.dart';
-import '../widgets/pay_bar.dart';
+import '../widgets/dock.dart';
+import '../widgets/panel.dart';
+import '../widgets/time_picker_panel.dart';
 import 'order_placed_screen.dart';
-
-/// The soonest a visit can be booked for.
-const Duration minimumNotice = Duration(hours: 1);
 
 class CheckoutScreen extends StatefulWidget {
   final CartSummary summary;
@@ -39,7 +37,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   String? _payment;
   bool _autoAssign = true;
   bool _placing = false;
-  late DateTime _time = _defaultTime();
+  DateTime _time = suggestedTime();
 
   /// An order that was placed but not paid for. Trying again with the same choices pays for this
   /// one instead of placing a second.
@@ -49,12 +47,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   void initState() {
     super.initState();
     _loadPayments();
-  }
-
-  /// Two hours from now, on the next quarter hour.
-  static DateTime _defaultTime() {
-    final t = DateTime.now().add(const Duration(hours: 2));
-    return DateTime(t.year, t.month, t.day, t.hour, (t.minute / 15).ceil() * 15);
   }
 
   Future<void> _loadPayments() async {
@@ -76,14 +68,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
-  bool _tooSoon(DateTime t) => t.isBefore(DateTime.now().add(minimumNotice));
-
   Future<void> _pickTime() async {
     final now = DateTime.now();
     final date = await showDatePicker(
       context: context,
       firstDate: now,
-      lastDate: DateTime(now.year, now.month, now.day + 30),
+      lastDate: DateTime(now.year, now.month, now.day + daysAhead),
       initialDate: _time.isBefore(now) ? now : _time,
     );
     if (date == null || !mounted) return;
@@ -92,7 +82,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (time == null || !mounted) return;
 
     final picked = DateTime(date.year, date.month, date.day, time.hour, time.minute);
-    if (_tooSoon(picked)) {
+    if (isTooSoon(picked)) {
       showMessage(context, 'Pick a time at least an hour from now.');
       return;
     }
@@ -107,7 +97,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<void> _placeOrder() async {
     final payment = _payment;
     if (payment == null || _placing) return;
-    if (_tooSoon(_time)) {
+    if (isTooSoon(_time)) {
       showMessage(context, 'That time is too close now. Pick a later one.');
       return;
     }
@@ -190,75 +180,77 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         appBar: AppBar(title: const Text('Book your visit')),
         bottomNavigationBar: options == null
             ? null
-            : PayBar(
-                label: 'Total',
+            : Dock(
                 amount: widget.summary.finalAmount,
-                cta: _isCash || _payment == null ? 'Place order' : 'Pay and book',
+                note: formatVisit(_time),
+                action: _isCash || _payment == null ? 'Place order' : 'Pay and book',
                 busy: _placing,
                 onPressed: _payment == null ? null : _placeOrder,
               ),
         body: _error != null
             ? AppErrorView(message: _error!, onRetry: _loadPayments)
             : options == null
-            ? const AppLoader()
+            ? const RowsLoader()
             : AbsorbPointer(absorbing: _placing, child: _form(options)),
       ),
     );
   }
 
-  Widget _form(List<PaymentOption> options) => ListView(
-    padding: const EdgeInsets.all(AppSpacing.lg),
+  Widget _form(List<PaymentOption> options) => PanelList(
     children: [
-      Text('When should we come?', style: AppText.h2),
-      const SizedBox(height: AppSpacing.md),
-      AppCard(
-        onTap: _pickTime,
-        child: Row(
+      TimePickerPanel(value: _time, onChanged: (time) => setState(() => _time = time), onAnotherTime: _pickTime),
+      Panel.rows(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const IconPlate(Icons.event_outlined),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(child: Text(formatVisit(_time), style: AppText.title)),
-            const SizedBox(width: AppSpacing.sm),
-            Text('Change', style: AppText.title.copyWith(decoration: TextDecoration.underline)),
+            const PanelTitle('Payment'),
+            if (options.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+                child: Text('There is no way to pay right now. Try again later.', style: AppText.bodyMuted),
+              )
+            else
+              RadioGroup<String>(
+                groupValue: _payment,
+                onChanged: (value) => setState(() => _payment = value),
+                child: LinedRows(
+                  children: [
+                    for (final option in options)
+                      RadioListTile<String>(
+                        value: option.code,
+                        enabled: option.enabled,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                        title: Text(option.displayName, style: AppText.title.copyWith(color: option.enabled ? AppColors.ink : AppColors.inkSoft)),
+                        subtitle: option.enabled ? null : const Text('Not available right now'),
+                      ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
-      const SizedBox(height: AppSpacing.xxl),
-      Text('How will you pay?', style: AppText.h2),
-      const SizedBox(height: AppSpacing.md),
-      if (options.isEmpty)
-        Text('There is no way to pay right now. Try again later.', style: AppText.bodyMuted)
-      else
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: RadioGroup<String>(
-            groupValue: _payment,
-            onChanged: (value) => setState(() => _payment = value),
-            child: Column(
-              children: [
-                for (final (i, option) in options.indexed) ...[
-                  if (i > 0) const Divider(),
-                  RadioListTile<String>(
-                    value: option.code,
-                    enabled: option.enabled,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                    title: Text(option.displayName, style: AppText.title.copyWith(color: option.enabled ? AppColors.ink : AppColors.muted)),
-                    subtitle: option.enabled ? null : const Text('Not available right now'),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      const SizedBox(height: AppSpacing.xxl),
-      AppCard(
-        padding: EdgeInsets.zero,
-        child: SwitchListTile(
+      Panel.rows(
+        child: CheckboxListTile(
           value: _autoAssign,
-          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          contentPadding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.xs, 0),
           title: Text('Choose the professional for me', style: AppText.title),
           subtitle: Text('We send the best rated one who is free', style: AppText.caption),
-          onChanged: (value) => setState(() => _autoAssign = value),
+          onChanged: (value) => setState(() => _autoAssign = value ?? false),
+        ),
+      ),
+      Panel.rows(
+        child: Column(
+          children: [
+            for (final item in widget.summary.items)
+              ValueRow(
+                [item.offeringName, item.offeringExtraLabel, if (item.quantity > 1) '${item.quantity} times'].where((t) => t.isNotEmpty).join(', '),
+                formatCurrency(item.totalPrice),
+                labelStyle: AppText.body,
+                valueStyle: AppText.figures(17),
+              ),
+            ValueRow('Tax', formatCurrency(widget.summary.totalTax), valueStyle: AppText.figures(17)),
+            ValueRow('Total', formatCurrency(widget.summary.finalAmount), labelStyle: AppText.title, valueStyle: AppText.figures(20)),
+          ],
         ),
       ),
     ],

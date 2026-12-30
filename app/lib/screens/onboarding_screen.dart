@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/theme/app_theme.dart';
 import '../services/auth_service.dart';
+import '../widgets/panel.dart';
 import '../widgets/quickserve_logo.dart';
 
 const _steps = <(String, String)>[
@@ -33,74 +35,52 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.yellow,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) => SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.xxl),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: constraints.maxHeight - AppSpacing.xxl * 2),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        // The mark's yellow plate disappears into the page, so line up the Q itself with the text.
-                        Transform.translate(offset: const Offset(-12, 0), child: const QuickServeLogo(size: 72)),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxxl),
-                          child: Text('Get the job\ndone at home', style: AppText.display.copyWith(fontSize: 44)),
-                        ),
-                        Column(
+      backgroundColor: AppColors.surface,
+      bottomNavigationBar: Panel(
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(onPressed: _finish, child: const Text('Get started')),
+          ),
+        ),
+      ),
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              Panel(
+                color: AppColors.petrol,
+                padding: EdgeInsets.fromLTRB(AppSpacing.lg, MediaQuery.paddingOf(context).top + AppSpacing.xl, AppSpacing.lg, AppSpacing.xxl),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const QuickServeWordmark(markSize: 32),
+                    const SizedBox(height: 88),
+                    Text('Get the job\ndone at home', style: AppText.display.copyWith(color: AppColors.surface)),
+                  ],
+                ),
+              ),
+              Panel.rows(
+                child: LinedRows(
+                  children: [
+                    for (final (title, body) in _steps)
+                      Padding(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            for (final (i, (title, body)) in _steps.indexed)
-                              Container(
-                                padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                                decoration: const BoxDecoration(
-                                  border: Border(top: BorderSide(color: AppColors.ink, width: 1.5)),
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.only(right: AppSpacing.lg),
-                                      child: Text('${i + 1}', style: AppText.figures(28)),
-                                    ),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(title, style: AppText.h2),
-                                          const SizedBox(height: AppSpacing.xs),
-                                          Text(body, style: AppText.body),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                            Text(title, style: AppText.h2),
+                            Text(body, style: AppText.body),
                           ],
                         ),
-                      ],
-                    ),
-                  ),
+                      ),
+                  ],
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, 0, AppSpacing.xxl, AppSpacing.xxl),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.ink, foregroundColor: AppColors.surface),
-                  onPressed: _finish,
-                  child: const Text('Get started'),
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -7,6 +7,7 @@ import '../core/theme/app_theme.dart';
 import '../core/utils/error_utils.dart';
 import '../services/auth_api_service.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/panel.dart';
 import '../widgets/quickserve_logo.dart';
 
 const _resendCooldownSeconds = 30;
@@ -116,70 +117,95 @@ class _LoginScreenState extends State<LoginScreen> {
       },
       child: Scaffold(
         backgroundColor: AppColors.surface,
-        body: SafeArea(
+        body: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.light,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.xxl),
             child: AutofillGroup(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Align(alignment: Alignment.centerLeft, child: QuickServeWordmark(markSize: 36)),
-                  const SizedBox(height: 56),
-                  Text(_otpSent ? 'Enter the code' : 'Sign in', style: AppText.display),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    _otpSent ? 'We sent 6 digits to +91 ${_mobile.text}.' : 'We will text you a code. New here? The same steps make your account.',
-                    style: AppText.bodyMuted,
-                  ),
-                  const SizedBox(height: AppSpacing.xxl),
-                  if (!_otpSent)
-                    TextField(
-                      controller: _mobile,
-                      keyboardType: TextInputType.phone,
-                      inputFormatters: [_MobileFormatter()],
-                      style: AppText.h2,
-                      autofillHints: const [AutofillHints.telephoneNumberNational],
-                      textInputAction: TextInputAction.done,
-                      onChanged: (_) => _clearError(),
-                      onSubmitted: (_) => _requestOtp(),
-                      decoration: InputDecoration(labelText: 'Mobile number', prefixText: '+91  ', prefixStyle: AppText.h2, errorText: _error),
-                    )
-                  else
-                    TextField(
-                      controller: _otp,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-                      autofocus: true,
-                      style: AppText.figures(24).copyWith(letterSpacing: 8),
-                      autofillHints: const [AutofillHints.oneTimeCode],
-                      textInputAction: TextInputAction.done,
-                      onChanged: (_) => _clearError(),
-                      onSubmitted: (_) => _verifyOtp(),
-                      decoration: InputDecoration(labelText: '6-digit code', errorText: _error),
-                    ),
-                  const SizedBox(height: AppSpacing.lg),
-                  ElevatedButton(
-                    onPressed: _loading ? null : (_otpSent ? _verifyOtp : _requestOtp),
-                    child: _loading
-                        ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
-                        : Text(_otpSent ? 'Sign in' : 'Send code'),
-                  ),
-                  if (_otpSent) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                  Panel(
+                    color: AppColors.petrol,
+                    padding: EdgeInsets.fromLTRB(AppSpacing.lg, MediaQuery.paddingOf(context).top + AppSpacing.xl, AppSpacing.lg, AppSpacing.xxl),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        TextButton(onPressed: _loading ? null : _changeNumber, child: const Text('Change number')),
-                        TextButton(
-                          onPressed: _loading || _resendSeconds > 0 ? null : _requestOtp,
-                          child: Text(_resendSeconds > 0 ? 'Send again in $_resendSeconds s' : 'Send again'),
+                        const QuickServeWordmark(markSize: 32),
+                        const SizedBox(height: 56),
+                        Text(_otpSent ? 'Enter the code' : 'Sign in', style: AppText.display.copyWith(color: AppColors.surface)),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          _otpSent
+                              ? 'We sent 6 digits to +91 ${_mobile.text}.'
+                              : 'We will text you a code. New here? The same steps make your account.',
+                          style: AppText.body.copyWith(color: AppColors.onPetrolSoft),
                         ),
                       ],
                     ),
-                  ],
-                  const SizedBox(height: AppSpacing.xxl),
-                  Text('By signing in you agree to the Terms and the Privacy Policy.', style: AppText.caption),
+                  ),
+                  Panel(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.xxl, AppSpacing.lg, AppSpacing.xxl),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (!_otpSent)
+                          TextField(
+                            controller: _mobile,
+                            keyboardType: TextInputType.phone,
+                            inputFormatters: [_MobileFormatter()],
+                            style: AppText.h2,
+                            autofillHints: const [AutofillHints.telephoneNumberNational],
+                            textInputAction: TextInputAction.done,
+                            onChanged: (_) => _clearError(),
+                            onSubmitted: (_) => _requestOtp(),
+                            decoration: InputDecoration(labelText: 'Mobile number', prefixText: '+91  ', prefixStyle: AppText.h2, errorText: _error),
+                          )
+                        else
+                          TextField(
+                            controller: _otp,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+                            autofocus: true,
+                            style: AppText.figures(24).copyWith(letterSpacing: 8),
+                            autofillHints: const [AutofillHints.oneTimeCode],
+                            textInputAction: TextInputAction.done,
+                            onChanged: (_) => _clearError(),
+                            onSubmitted: (_) => _verifyOtp(),
+                            decoration: InputDecoration(labelText: '6-digit code', errorText: _error),
+                          ),
+                        const SizedBox(height: AppSpacing.lg),
+                        FilledButton(
+                          onPressed: _loading ? null : (_otpSent ? _verifyOtp : _requestOtp),
+                          child: _loading
+                              ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
+                              : Text(_otpSent ? 'Sign in' : 'Send code'),
+                        ),
+                        if (_otpSent) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              // Lines the words up with the edges of the button above.
+                              Transform.translate(
+                                offset: const Offset(-AppSpacing.sm, 0),
+                                child: TextButton(onPressed: _loading ? null : _changeNumber, child: const Text('Change number')),
+                              ),
+                              Transform.translate(
+                                offset: const Offset(AppSpacing.sm, 0),
+                                child: TextButton(
+                                  onPressed: _loading || _resendSeconds > 0 ? null : _requestOtp,
+                                  child: Text(_resendSeconds > 0 ? 'Send again in $_resendSeconds s' : 'Send again'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        const SizedBox(height: AppSpacing.xxl),
+                        Text('By signing in you agree to the Terms and the Privacy Policy.', style: AppText.caption),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),

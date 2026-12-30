@@ -7,8 +7,8 @@ import '../core/utils/error_utils.dart';
 import '../models/location_models.dart';
 import '../services/location_api_service.dart';
 import '../services/location_service.dart';
-import '../widgets/app_card.dart';
 import '../widgets/app_states.dart';
+import '../widgets/panel.dart';
 
 /// Lets the user pick their service area. Pops with `true` when the selection
 /// changed, so the caller can refresh location-dependent data.
@@ -64,7 +64,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
       body: _error != null
           ? AppErrorView(message: _error!, onRetry: _load)
           : all == null
-          ? const AppLoader()
+          ? const RowsLoader()
           : _list([
               for (final l in all)
                 if ('${l.area} ${l.city} ${l.pincode}'.toLowerCase().contains(_query)) l,
@@ -72,36 +72,40 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
     );
   }
 
-  Widget _list(List<ServiceableLocation> areas) => ListView(
-    padding: const EdgeInsets.all(AppSpacing.lg),
+  Widget _list(List<ServiceableLocation> areas) => Column(
     children: [
-      TextField(
-        onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
-        decoration: const InputDecoration(hintText: 'Area, city or pincode', prefixIcon: Icon(Icons.search)),
-      ),
-      const SizedBox(height: AppSpacing.lg),
-      if (areas.isEmpty)
-        Text('We are not there yet. Try another area.', style: AppText.bodyMuted)
-      else
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (final (i, loc) in areas.indexed) ...[
-                if (i > 0) const Divider(),
-                ListTile(
-                  title: Text(loc.area),
-                  subtitle: Text('${loc.city} ${loc.pincode}'),
-                  selected: _isCurrent(loc),
-                  selectedColor: AppColors.ink,
-                  selectedTileColor: AppColors.yellowSoft,
-                  trailing: _isCurrent(loc) ? const Icon(Icons.check, semanticLabel: 'Current area') : null,
-                  onTap: () => _select(loc),
-                ),
-              ],
-            ],
-          ),
+      Panel(
+        color: AppColors.petrol,
+        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+        child: TextField(
+          onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+          decoration: const InputDecoration(hintText: 'Area, city or pincode', prefixIcon: Icon(Icons.search)),
         ),
+      ),
+      Expanded(
+        child: areas.isEmpty
+            ? const EmptyState(title: 'We are not there yet', message: 'Try another area.')
+            : PanelList(
+                children: [
+                  Panel.rows(
+                    child: LinedRows(
+                      children: [
+                        for (final loc in areas)
+                          ListTile(
+                            title: Text(loc.area),
+                            subtitle: Text('${loc.city} ${loc.pincode}'),
+                            selected: _isCurrent(loc),
+                            selectedColor: AppColors.ink,
+                            selectedTileColor: AppColors.wash,
+                            trailing: _isCurrent(loc) ? const Icon(Icons.check, color: AppColors.petrol, semanticLabel: 'Current area') : null,
+                            onTap: () => _select(loc),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+      ),
     ],
   );
 }

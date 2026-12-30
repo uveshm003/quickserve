@@ -24,8 +24,8 @@ Future<bool> confirmDialog(
       content: Text(body),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-        ElevatedButton(
-          style: destructive ? ElevatedButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: AppColors.surface) : null,
+        FilledButton(
+          style: destructive ? FilledButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: AppColors.surface) : null,
           onPressed: () => Navigator.pop(context, true),
           child: Text(action),
         ),

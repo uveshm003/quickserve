@@ -27,7 +27,7 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
 
   LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(['Archivo'], await rootBundle.loadString('assets/fonts/Archivo-OFL.txt'));
+    yield LicenseEntryWithLineBreaks(['Anek Latin'], await rootBundle.loadString('assets/fonts/AnekLatin-OFL.txt'));
   });
 
   // Hydrate the user's selected service location before the first fetch.
@@ -54,7 +54,7 @@ class MyApp extends StatelessWidget {
       theme: buildAppTheme(),
       home: const SplashScreen(),
       routes: appRoutes,
-      // Dark status bar icons for pages without an app bar. The black app bar sets its own.
+      // Dark status bar icons for pages without an app bar. The app bar sets its own.
       builder: (_, child) => AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.dark, child: child!),
     );
   }
@@ -63,7 +63,13 @@ class MyApp extends StatelessWidget {
 final Map<String, WidgetBuilder> appRoutes = {
   '/onboarding': (_) => const OnboardingScreen(),
   '/login': (_) => const LoginScreen(),
-  '/home': (_) => const HomeShell(),
+  // The argument is the tab to open on.
+  '/home': (context) => HomeShell(
+    initialIndex: switch (ModalRoute.of(context)?.settings.arguments) {
+      final int tab => tab,
+      _ => 0,
+    },
+  ),
   '/menu': (_) => const MenuScreen(),
   '/cart': (_) => const CartScreen(),
   '/profile': (_) => const ProfileScreen(),
@@ -107,7 +113,10 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) => const Scaffold(
-    backgroundColor: AppColors.yellow,
-    body: Center(child: QuickServeLogo(size: 96)),
+    backgroundColor: AppColors.petrol,
+    body: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Center(child: QuickServeLogo(size: 96)),
+    ),
   );
 }

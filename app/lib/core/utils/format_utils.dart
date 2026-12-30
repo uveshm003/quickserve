@@ -41,6 +41,19 @@ String formatVisit(DateTime d, {DateTime? now}) {
   return '${_weekdays[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]}$year, ${formatTime(d)}';
 }
 
+/// "Wednesday 30 December", with the year when it is not this one.
+String formatDay(DateTime d, {DateTime? now}) {
+  const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  return '${weekdays[d.weekday - 1]} ${d.day} ${months[d.month - 1]}${d.year == (now ?? DateTime.now()).year ? '' : ' ${d.year}'}';
+}
+
+/// "Wed"
+String formatWeekday(DateTime d) => _weekdays[d.weekday - 1];
+
+/// "Dec"
+String formatShortMonth(DateTime d) => _months[d.month - 1];
+
 /// "1 item", "3 items"
 String formatCount(int n, String noun) => '$n $noun${n == 1 ? '' : 's'}';
 

@@ -3,15 +3,14 @@ import 'package:flutter/material.dart';
 import '../widgets/app_bottom_nav.dart';
 import 'bookings_screen.dart';
 import 'home_screen.dart';
-import 'offers_screen.dart';
 import 'profile_screen.dart';
-import 'search_screen.dart';
 
-/// Persistent tab host. Keeps all five tabs alive in an [IndexedStack] so
+/// Persistent tab host. Keeps the three tabs alive in an [IndexedStack] so
 /// switching tabs preserves each screen's state and scroll position and never
 /// re-fetches. The per-screen [AppBottomNav] talks back through [ShellScope] to
 /// change the active index instead of pushing a new route.
 class HomeShell extends StatefulWidget {
+  /// 0 for Home, 1 for Bookings, 2 for Account.
   final int initialIndex;
   const HomeShell({super.key, this.initialIndex = 0});
 
@@ -39,13 +38,11 @@ class _HomeShellState extends State<HomeShell> {
         onSelect: _select,
         child: IndexedStack(
           index: _index,
-          // Each tab shows its own messages. A shared messenger would put a message on all five at
+          // Each tab shows its own messages. A shared messenger would put a message on all three at
           // once, which breaks the next page transition.
           children: const [
             ScaffoldMessenger(child: HomeScreen()),
             ScaffoldMessenger(child: BookingsScreen()),
-            ScaffoldMessenger(child: SearchScreen(autofocus: false)),
-            ScaffoldMessenger(child: OffersScreen()),
             ScaffoldMessenger(child: ProfileScreen()),
           ],
         ),

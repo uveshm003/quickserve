@@ -9,6 +9,7 @@ import 'package:quick_serve_flutter/screens/help_support_screen.dart';
 import 'package:quick_serve_flutter/screens/home_shell.dart';
 import 'package:quick_serve_flutter/screens/location_picker_screen.dart';
 import 'package:quick_serve_flutter/screens/login_screen.dart';
+import 'package:quick_serve_flutter/screens/offers_screen.dart';
 import 'package:quick_serve_flutter/screens/onboarding_screen.dart';
 import 'package:quick_serve_flutter/screens/order_placed_screen.dart';
 import 'package:quick_serve_flutter/screens/payment_methods_screen.dart';
@@ -84,7 +85,7 @@ void main() {
       Future<void> show(WidgetTester tester, Widget screen) => open(tester, screen, size: size, textScale: scale);
 
       testWidgets('tabs', (tester) async {
-        for (var i = 0; i < 5; i++) {
+        for (var i = 0; i < 3; i++) {
           await show(tester, HomeShell(key: ValueKey(i), initialIndex: i));
           await _scrollThrough(tester);
         }
@@ -98,6 +99,8 @@ void main() {
           SavedAddressesScreen(),
           PaymentMethodsScreen(),
           HelpSupportScreen(),
+          OffersScreen(),
+          SearchScreen(),
           OrderPlacedScreen(
             payOnVisit: true,
             booking: Booking(
@@ -117,7 +120,7 @@ void main() {
         }
       });
 
-      testWidgets('menu, details and packages', (tester) async {
+      testWidgets('menu and details', (tester) async {
         await show(tester, const _Opener('/menu', {'id': 'home-cleaning', 'name': 'Home cleaning'}));
         await tester.tap(find.text('Go'));
         await settle(tester);
@@ -125,12 +128,16 @@ void main() {
         await settle(tester);
         expect(find.byType(OfferingDetailSheet), findsOneWidget);
         await _scrollThrough(tester);
-        await tester.tap(find.text('Add to cart'));
-        await settle(tester);
-        expect(find.text('Choose a package'), findsOneWidget);
-        await tester.tap(find.text('Add to cart'));
+        final add = find.descendant(of: find.byType(OfferingDetailSheet), matching: find.text('Add'));
+        await settle(tester); // the sheet is still coasting
+        await tester.ensureVisible(add.first);
+        await tester.pump();
+        await tester.tap(add.first);
         await settle(tester);
         expect(CartStateService.itemCount(), 1);
+        await tester.tap(find.text('Close'));
+        await settle(tester);
+        expect(find.text('View cart'), findsOneWidget);
         await _scrollThrough(tester);
       });
 
@@ -186,21 +193,24 @@ void main() {
   testWidgets('starts on home when signed in', (tester) async {
     await tester.pumpWidget(const MyApp());
     await settle(tester);
-    expect(find.text('What do you need done?'), findsOneWidget);
+    expect(find.text('Services'), findsOneWidget);
   });
 
   testWidgets('a message on one tab does not break opening a page', (tester) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
-    await open(tester, const HomeShell(initialIndex: 3));
-    await tester.tap(find.text('Copy').first);
+    await open(tester, const HomeShell());
+    await tester.scrollUntilVisible(find.text('Copy'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Copy'));
+    await tester.pump();
+    await tester.tap(find.text('Copy'));
     await settle(tester);
     expect(find.text('WELCOME20 copied'), findsOneWidget);
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.text('Account'));
     await settle(tester);
     await tester.tap(find.text('Help'));
     await settle(tester);
-    expect(find.text('Common questions'), findsOneWidget);
+    expect(find.text('Contact us'), findsOneWidget);
   });
 
   testWidgets('a menu opened without arguments says so instead of crashing', (tester) async {

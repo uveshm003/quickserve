@@ -8,8 +8,8 @@ import '../core/utils/format_utils.dart';
 import '../models/profile_models.dart';
 import '../services/profile_api_service.dart';
 import '../widgets/app_bottom_nav.dart';
-import '../widgets/app_card.dart';
 import '../widgets/app_states.dart';
+import '../widgets/panel.dart';
 import 'help_support_screen.dart';
 import 'payment_methods_screen.dart';
 import 'saved_addresses_screen.dart';
@@ -43,101 +43,70 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  void _openBookings() {
-    final shell = ShellScope.maybeOf(context);
-    if (shell != null) {
-      shell.onSelect(1);
-    } else {
-      Navigator.pushNamed(context, '/bookings');
-    }
-  }
-
   void _open(Widget screen) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
   Widget build(BuildContext context) {
     final profile = _profile;
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 4),
+      appBar: AppBar(title: const Text('Account')),
+      bottomNavigationBar: const AppBottomNav(currentIndex: 2),
       body: profile == null && _error == null
-          ? const AppLoader()
-          : ListView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+          ? const RowsLoader(rows: 4)
+          : PanelList(
               children: [
                 // Addresses, help and logging out still work when the profile does not load.
-                if (profile != null)
-                  _ProfileCard(profile)
-                else
-                  AppCard(
-                    child: Row(
-                      children: [
-                        Expanded(child: Text('Your details did not load. ${_error!}', style: AppText.body)),
-                        TextButton(onPressed: _load, child: const Text('Try again')),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: AppSpacing.lg),
-                AppCard(
-                  padding: EdgeInsets.zero,
-                  child: Column(
+                if (profile != null) _Person(profile) else ProblemPanel(message: 'Your details did not load. ${_error!}', onRetry: _load),
+                Panel.rows(
+                  child: LinedRows(
                     children: [
-                      _Row(icon: Icons.event_note_outlined, label: 'My bookings', onTap: _openBookings),
-                      const Divider(),
-                      _Row(icon: Icons.location_on_outlined, label: 'Saved addresses', onTap: () => _open(const SavedAddressesScreen())),
-                      const Divider(),
-                      _Row(icon: Icons.credit_card, label: 'Payment methods', onTap: () => _open(const PaymentMethodsScreen())),
-                      const Divider(),
-                      _Row(icon: Icons.help_outline, label: 'Help', onTap: () => _open(const HelpSupportScreen())),
+                      _Row(label: 'Offers', onTap: () => Navigator.pushNamed(context, '/offers')),
+                      _Row(label: 'Saved addresses', onTap: () => _open(const SavedAddressesScreen())),
+                      _Row(label: 'Payment methods', onTap: () => _open(const PaymentMethodsScreen())),
+                      _Row(label: 'Help', onTap: () => _open(const HelpSupportScreen())),
                     ],
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                OutlinedButton(onPressed: () => confirmLogOut(context), child: const Text('Log out')),
+                Panel.rows(
+                  child: ListTile(
+                    title: Text('Log out', style: AppText.title.copyWith(color: AppColors.danger)),
+                    onTap: () => confirmLogOut(context),
+                  ),
+                ),
               ],
             ),
     );
   }
 }
 
-class _ProfileCard extends StatelessWidget {
+class _Person extends StatelessWidget {
   final UserProfile profile;
-  const _ProfileCard(this.profile);
+  const _Person(this.profile);
 
   @override
   Widget build(BuildContext context) {
     final since = DateTime.tryParse(profile.memberSince);
-    return AppCard(
-      child: Row(
+    return Panel(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 56,
-            height: 56,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.yellow, borderRadius: AppRadius.card),
-            child: MediaQuery.withNoTextScaling(child: Text(profile.initials, style: AppText.h1)),
-          ),
-          const SizedBox(width: AppSpacing.lg),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Text(profile.name.isEmpty ? 'QuickServe user' : profile.name, style: AppText.h1),
+          const SizedBox(height: AppSpacing.xs),
+          Text.rich(
+            TextSpan(
               children: [
-                Text(profile.name.isEmpty ? 'QuickServe user' : profile.name, style: AppText.h2),
-                const SizedBox(height: AppSpacing.xs),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(profile.mobileNumber, style: AppText.body),
-                    if (profile.mobileVerified) const Icon(Icons.verified, size: 16, color: AppColors.success, semanticLabel: 'Verified'),
-                  ],
-                ),
-                if (profile.email.isNotEmpty) Text(profile.email, style: AppText.body),
-                if (since != null) Text('Member since ${formatMonth(since)}', style: AppText.caption),
+                TextSpan(text: profile.mobileNumber),
+                if (profile.mobileVerified)
+                  TextSpan(
+                    text: '  Verified',
+                    style: AppText.label.copyWith(color: AppColors.success),
+                  ),
               ],
             ),
+            style: AppText.body,
           ),
+          if (profile.email.isNotEmpty) Text(profile.email, style: AppText.body),
+          if (since != null) Text('Member since ${formatMonth(since)}', style: AppText.caption),
         ],
       ),
     );
@@ -145,17 +114,11 @@ class _ProfileCard extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  final IconData icon;
   final String label;
   final VoidCallback onTap;
 
-  const _Row({required this.icon, required this.label, required this.onTap});
+  const _Row({required this.label, required this.onTap});
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    leading: Icon(icon),
-    title: Text(label),
-    trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
-    onTap: onTap,
-  );
+  Widget build(BuildContext context) => ListTile(title: Text(label), trailing: const Icon(Icons.chevron_right), onTap: onTap);
 }

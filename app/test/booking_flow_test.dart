@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:quick_serve_flutter/core/utils/format_utils.dart';
 import 'package:quick_serve_flutter/screens/home_shell.dart';
 import 'package:quick_serve_flutter/screens/login_screen.dart';
 import 'package:quick_serve_flutter/services/auth_service.dart';
@@ -39,9 +40,7 @@ Future<void> _toCart(WidgetTester tester) async {
   await open(tester, const HomeShell());
   await _tap(tester, find.text('Cleaning'));
   await _tap(tester, find.text('Home cleaning'));
-  await _tap(tester, find.text('Add').first);
-  await _tap(tester, find.text('2 BHK'));
-  await _tap(tester, find.text('Add to cart'));
+  await _tap(tester, find.text('Add').at(1));
   await _tap(tester, find.text('View cart'));
 }
 
@@ -60,14 +59,14 @@ void main() {
     await _tap(tester, find.text('Pay after the visit'));
     await _tap(tester, find.text('Place order'));
 
-    expect(find.text("You're booked"), findsOneWidget);
+    expect(find.text('Booked. Your visit is on'), findsOneWidget);
     expect(find.text('QS-1043'), findsOneWidget);
     expect(CartStateService.hasItems(), isFalse);
     expect(backend.orders.single['paymentMethod'], 'COD');
     expect(backend.orders.single['finalAmount'], 2359);
 
     await _tap(tester, find.text('Done'));
-    expect(find.text('What do you need done?'), findsOneWidget);
+    expect(find.text('Services'), findsOneWidget);
     await _tap(tester, find.text('Bookings'));
     expect(find.text('Whole home deep cleaning'), findsWidgets);
     expect(find.text('₹2,359'), findsOneWidget);
@@ -90,7 +89,7 @@ void main() {
     expect(CartStateService.hasItems(), isTrue);
 
     await _tap(tester, find.text('Pay and book'));
-    expect(find.text("You're booked"), findsOneWidget);
+    expect(find.text('Booked. Your visit is on'), findsOneWidget);
     expect(backend.orders, hasLength(1));
     expect(opened, hasLength(2));
     expect(opened.last['order_id'], 'order_1');
@@ -114,7 +113,7 @@ void main() {
     gate.complete();
     await settle(tester);
     expect(calls, 1);
-    expect(find.text("You're booked"), findsOneWidget);
+    expect(find.text('Booked. Your visit is on'), findsOneWidget);
   });
 
   testWidgets('a failed order keeps the cart and can be tried again', (tester) async {
@@ -127,14 +126,14 @@ void main() {
 
     backend.overrides.clear();
     await _tap(tester, find.text('Place order'));
-    expect(find.text("You're booked"), findsOneWidget);
+    expect(find.text('Booked. Your visit is on'), findsOneWidget);
   });
 
   testWidgets('cart: a burst of taps is priced once, and paying waits for the price', (tester) async {
     await _toCart(tester);
     final before = backend.requests.length;
     for (var i = 0; i < 3; i++) {
-      await tester.tap(find.byTooltip('One more Whole home deep cleaning'));
+      await tester.tap(find.byTooltip('One more Whole home deep cleaning, 2 BHK'));
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(find.text('4'), findsOneWidget);
@@ -148,11 +147,11 @@ void main() {
   testWidgets('cart: a failed price keeps the items and blocks paying', (tester) async {
     await _toCart(tester);
     backend.overrides['/cart/validate'] = (_) async => throw http.ClientException('offline');
-    await tester.tap(find.byTooltip('One more Whole home deep cleaning'));
+    await tester.tap(find.byTooltip('One more Whole home deep cleaning, 2 BHK'));
     await settle(tester);
     expect(find.textContaining('The total is out of date.'), findsOneWidget);
     expect(find.text('Whole home deep cleaning'), findsOneWidget);
-    expect(tester.widget<ElevatedButton>(find.ancestor(of: find.text('Choose a time'), matching: find.byType(ElevatedButton))).onPressed, isNull);
+    expect(tester.widget<FilledButton>(find.ancestor(of: find.text('Choose a time'), matching: find.byType(FilledButton))).onPressed, isNull);
 
     backend.overrides.clear();
     await _tap(tester, find.text('Try again'));
@@ -161,7 +160,7 @@ void main() {
 
   testWidgets('cart: taking the last one out leaves an empty cart', (tester) async {
     await _toCart(tester);
-    await tester.tap(find.byTooltip('One less Whole home deep cleaning'));
+    await tester.tap(find.byTooltip('One less Whole home deep cleaning, 2 BHK'));
     await settle(tester);
     expect(find.text('Your cart is empty'), findsOneWidget);
     await _tap(tester, find.text('Find a service'));
@@ -176,11 +175,60 @@ void main() {
     await settle(tester);
     await _tap(tester, find.text('Cleaning'));
     await _tap(tester, find.text('Bathroom cleaning'));
-    await _tap(tester, find.text('Add').at(1));
+    await _tap(tester, find.text('Add').first);
     expect(find.text('Start a new cart?'), findsOneWidget);
     await _tap(tester, find.text('Start new cart'));
-    expect(CartStateService.items.single.extraId, 'p4');
+    expect(CartStateService.items.single.extraId, 'p1');
     expect(CartStateService.currentSubcategoryId, 'bathroom-cleaning');
+  });
+
+  testWidgets('menu: Add becomes a stepper, and the last one out puts Add back', (tester) async {
+    await open(tester, const HomeShell());
+    await _tap(tester, find.text('Cleaning'));
+    await _tap(tester, find.text('Home cleaning'));
+    expect(find.text('Add'), findsNWidgets(4));
+    await _tap(tester, find.text('Add').first);
+    await _tap(tester, find.byTooltip('One more Whole home deep cleaning, 1 BHK'));
+    expect(find.text('2 services, before tax'), findsOneWidget);
+    expect(find.text('₹2,998'), findsOneWidget);
+    await _tap(tester, find.byTooltip('One less Whole home deep cleaning, 1 BHK'));
+    await _tap(tester, find.byTooltip('One less Whole home deep cleaning, 1 BHK'));
+    expect(find.text('Add'), findsNWidgets(4));
+    expect(find.text('View cart'), findsNothing);
+  });
+
+  testWidgets('the cart can be reached from Home', (tester) async {
+    await _toCart(tester);
+    await tester.pageBack();
+    await settle(tester);
+    await tester.pageBack();
+    await settle(tester);
+    expect(find.text('Services'), findsOneWidget);
+    await _tap(tester, find.text('View cart'));
+    expect(find.text('Choose a time'), findsOneWidget);
+  });
+
+  testWidgets('checkout: the day and hour on the page are the ones ordered', (tester) async {
+    await _toCheckout(tester);
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day + 2);
+    await _tap(tester, find.bySemanticsLabel(formatDay(day)));
+    await _tap(tester, find.bySemanticsLabel('5:00 PM'));
+    final visit = DateTime(day.year, day.month, day.day, 17);
+    expect(find.text(formatVisit(visit)), findsOneWidget);
+    await _tap(tester, find.text('Pay after the visit'));
+    await _tap(tester, find.text('Place order'));
+    expect(DateTime.parse(backend.orders.single['scheduledTime'] as String).toLocal(), visit);
+    expect(find.text(formatDay(visit)), findsOneWidget);
+  });
+
+  testWidgets('See booking opens the Bookings tab', (tester) async {
+    await _toCheckout(tester);
+    await _tap(tester, find.text('Pay after the visit'));
+    await _tap(tester, find.text('Place order'));
+    await _tap(tester, find.text('See booking'));
+    expect(find.text('Coming up').evaluate().length + find.text('Today').evaluate().length, greaterThan(0));
+    expect(find.text('Whole home deep cleaning'), findsOneWidget);
   });
 
   testWidgets('leaving a page while it loads does not crash', (tester) async {
@@ -196,7 +244,7 @@ void main() {
     await settle(tester);
     gate.complete();
     await settle(tester);
-    expect(find.text('What do you need done?'), findsOneWidget);
+    expect(find.text('Services'), findsOneWidget);
   });
 
   testWidgets('an expired session goes to the login page', (tester) async {
@@ -220,11 +268,11 @@ void main() {
     expect(find.text('Enter the code'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '000000');
-    await _tap(tester, find.widgetWithText(ElevatedButton, 'Sign in'));
+    await _tap(tester, find.widgetWithText(FilledButton, 'Sign in'));
     expect(find.text('Invalid OTP'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '123456');
-    await _tap(tester, find.widgetWithText(ElevatedButton, 'Sign in'));
-    expect(find.text('What do you need done?'), findsOneWidget);
+    await _tap(tester, find.widgetWithText(FilledButton, 'Sign in'));
+    expect(find.text('Services'), findsOneWidget);
   });
 }

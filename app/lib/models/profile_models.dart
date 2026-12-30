@@ -35,16 +35,4 @@ class UserProfile {
       memberSince: asString(json['memberSince']),
     );
   }
-
-  /// Up to two uppercase initials for the avatar, derived from [name]
-  /// (falls back to the last two mobile digits, then "?").
-  String get initials {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) {
-      final digits = mobileNumber.replaceAll(RegExp(r'\D'), '');
-      return digits.length >= 2 ? digits.substring(digits.length - 2) : (digits.isEmpty ? '?' : digits);
-    }
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return (parts.first[0] + parts.last[0]).toUpperCase();
-  }
 }

@@ -4,9 +4,10 @@ import 'package:flutter/services.dart';
 import '../core/theme/app_theme.dart';
 import '../models/address_models.dart';
 import '../services/address_service.dart';
-import '../widgets/app_card.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/app_sheet.dart';
 import '../widgets/app_states.dart';
+import '../widgets/panel.dart';
 
 class SavedAddressesScreen extends StatefulWidget {
   const SavedAddressesScreen({super.key});
@@ -17,13 +18,7 @@ class SavedAddressesScreen extends StatefulWidget {
 
 class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
   Future<void> _add() async {
-    final added = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => const _AddAddressSheet(),
-    );
+    final added = await showAppSheet<bool>(context, title: 'Add address', builder: (_) => const _AddAddressSheet());
     if (added == true && mounted) setState(() {});
   }
 
@@ -37,81 +32,77 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
     final addresses = AddressService.all();
     return Scaffold(
       appBar: AppBar(title: const Text('Saved addresses')),
-      floatingActionButton: addresses.isEmpty
-          ? null
-          : FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add), label: const Text('Add address')),
       body: addresses.isEmpty
           ? EmptyState(
-              icon: Icons.location_on_outlined,
               title: 'No saved addresses',
               message: 'Save the places you book for.',
-              action: ElevatedButton(onPressed: _add, child: const Text('Add address')),
+              action: FilledButton(onPressed: _add, child: const Text('Add address')),
             )
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 96),
-              itemCount: addresses.length,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-              itemBuilder: (_, i) => _AddressCard(
-                address: addresses[i],
-                onSetDefault: () => setState(() => AddressService.setDefault(addresses[i].id)),
-                onDelete: () => _delete(addresses[i]),
-              ),
+          : PanelList(
+              children: [
+                Panel.rows(
+                  child: LinedRows(
+                    children: [
+                      for (final address in addresses)
+                        _AddressRow(
+                          address: address,
+                          onSetDefault: () => setState(() => AddressService.setDefault(address.id)),
+                          onDelete: () => _delete(address),
+                        ),
+                    ],
+                  ),
+                ),
+                Panel(
+                  child: FilledButton.tonal(onPressed: _add, child: const Text('Add address')),
+                ),
+              ],
             ),
     );
   }
 }
 
-class _AddressCard extends StatelessWidget {
+class _AddressRow extends StatelessWidget {
   final SavedAddress address;
   final VoidCallback onSetDefault;
   final VoidCallback onDelete;
 
-  const _AddressCard({required this.address, required this.onSetDefault, required this.onDelete});
-
-  static IconData _icon(String label) => switch (label.toLowerCase()) {
-    'home' => Icons.home_outlined,
-    'work' => Icons.work_outline,
-    _ => Icons.location_on_outlined,
-  };
+  const _AddressRow({required this.address, required this.onSetDefault, required this.onDelete});
 
   @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.xs, AppSpacing.md),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          IconPlate(_icon(address.label)),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.xs, AppSpacing.md),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text.rich(
+                TextSpan(
                   children: [
-                    Text(address.label, style: AppText.title),
-                    if (address.isDefault) const AppTag('Default'),
+                    TextSpan(text: address.label),
+                    if (address.isDefault) TextSpan(text: '  Default', style: AppText.caption),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(address.fullAddress, style: AppText.bodyMuted),
-              ],
-            ),
-          ),
-          PopupMenuButton<VoidCallback>(
-            tooltip: 'Options for ${address.label}',
-            onSelected: (action) => action(),
-            itemBuilder: (_) => [
-              if (!address.isDefault) PopupMenuItem(value: onSetDefault, child: const Text('Make default')),
-              PopupMenuItem(value: onDelete, child: const Text('Delete')),
+                style: AppText.title,
+              ),
+              Text(address.fullAddress, style: AppText.bodyMuted),
             ],
           ),
-        ],
-      ),
-    );
-  }
+        ),
+        PopupMenuButton<VoidCallback>(
+          tooltip: 'Options for ${address.label}',
+          iconColor: AppColors.petrol,
+          onSelected: (action) => action(),
+          itemBuilder: (_) => [
+            if (!address.isDefault) PopupMenuItem(value: onSetDefault, child: const Text('Make default')),
+            PopupMenuItem(value: onDelete, child: const Text('Delete')),
+          ],
+        ),
+      ],
+    ),
+  );
 }
 
 class _AddAddressSheet extends StatefulWidget {
@@ -148,44 +139,43 @@ class _AddAddressSheetState extends State<_AddAddressSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.lg),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
               children: [
-                Text('Add address', style: AppText.h2),
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  children: [
-                    for (final label in const ['Home', 'Work', 'Other'])
-                      ChoiceChip(label: Text(label), selected: _label == label, onSelected: (_) => setState(() => _label = label)),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                _field(_line1, 'Flat, house or street', hint: AutofillHints.streetAddressLine1),
-                _field(_area, 'Area'),
-                _field(_city, 'City', hint: AutofillHints.addressCity),
-                _field(
-                  _pincode,
-                  'Pincode',
-                  hint: AutofillHints.postalCode,
-                  keyboard: TextInputType.number,
-                  formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-                  validator: (v) => RegExp(r'^[1-9]\d{5}$').hasMatch(v ?? '') ? null : 'Enter the 6-digit pincode',
-                  last: true,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                ElevatedButton(onPressed: _save, child: const Text('Save address')),
+                for (final label in const ['Home', 'Work', 'Other'])
+                  Semantics(
+                    selected: _label == label,
+                    child: _label == label
+                        ? FilledButton(onPressed: () {}, child: Text(label))
+                        : FilledButton.tonal(onPressed: () => setState(() => _label = label), child: Text(label)),
+                  ),
               ],
             ),
-          ),
+            const SizedBox(height: AppSpacing.lg),
+            _field(_line1, 'Flat, house or street', hint: AutofillHints.streetAddressLine1),
+            _field(_area, 'Area'),
+            _field(_city, 'City', hint: AutofillHints.addressCity),
+            _field(
+              _pincode,
+              'Pincode',
+              hint: AutofillHints.postalCode,
+              keyboard: TextInputType.number,
+              formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+              validator: (v) => RegExp(r'^[1-9]\d{5}$').hasMatch(v ?? '') ? null : 'Enter the 6-digit pincode',
+              last: true,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            FilledButton(onPressed: _save, child: const Text('Save address')),
+          ],
         ),
       ),
     );

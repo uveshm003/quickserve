@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme/app_theme.dart';
-import '../widgets/app_card.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/menu/content_section_view.dart';
+import '../widgets/panel.dart';
 
 class HelpSupportScreen extends StatelessWidget {
   const HelpSupportScreen({super.key});
@@ -16,11 +16,7 @@ class HelpSupportScreen extends StatelessWidget {
     ('Who comes to my home?', 'A professional who has passed a background check and is rated by customers after every visit.'),
   ];
 
-  static const _contacts = <(IconData, String, String)>[
-    (Icons.call_outlined, 'Phone', '+91 80 4718 0000'),
-    (Icons.mail_outline, 'Email', 'support@quickserve.app'),
-    (Icons.chat_outlined, 'WhatsApp', '+91 98800 12345'),
-  ];
+  static const _contacts = <(String, String)>[('Phone', '+91 80 4718 0000'), ('Email', 'support@quickserve.app'), ('WhatsApp', '+91 98800 12345')];
 
   Future<void> _copy(BuildContext context, String label, String value) async {
     final text = value.contains('@') ? value : value.replaceAll(' ', '');
@@ -32,31 +28,29 @@ class HelpSupportScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Help')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+      body: PanelList(
         children: [
-          Text('Common questions', style: AppText.h2),
-          const SizedBox(height: AppSpacing.md),
-          const FaqList(_faqs),
-          const SizedBox(height: AppSpacing.xxl),
-          Text('Contact us', style: AppText.h2),
-          const SizedBox(height: AppSpacing.md),
-          AppCard(
-            padding: EdgeInsets.zero,
+          Panel.rows(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final (i, (icon, label, value)) in _contacts.indexed) ...[
-                  if (i > 0) const Divider(),
-                  ListTile(
-                    leading: Icon(icon),
-                    title: Text(value),
-                    subtitle: Text(label),
-                    trailing: const Icon(Icons.copy, size: 20, color: AppColors.muted, semanticLabel: 'Copy'),
-                    onTap: () => _copy(context, label, value),
-                  ),
-                ],
+                const PanelTitle('Contact us'),
+                LinedRows(
+                  children: [
+                    for (final (label, value) in _contacts)
+                      ListTile(
+                        title: Text(value),
+                        subtitle: Text(label),
+                        trailing: Text('Copy', style: AppText.button.copyWith(fontSize: 16, color: AppColors.petrol)),
+                        onTap: () => _copy(context, label, value),
+                      ),
+                  ],
+                ),
               ],
             ),
+          ),
+          const Panel.rows(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [PanelTitle('Common questions'), FaqList(_faqs)]),
           ),
         ],
       ),
