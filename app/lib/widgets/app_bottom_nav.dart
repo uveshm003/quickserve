@@ -66,13 +66,14 @@ class AppBottomNav extends StatelessWidget {
                             Icon(i == currentIndex ? current : icon, size: 21, color: i == currentIndex ? AppColors.petrol : AppColors.inkSoft),
                             const SizedBox(width: AppSpacing.sm - 2),
                             Flexible(
-                              child: Text(
-                                label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: i == currentIndex
-                                    ? AppText.button.copyWith(fontSize: 16, color: AppColors.petrol)
-                                    : AppText.title.copyWith(fontSize: 16, color: AppColors.inkSoft),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  label,
+                                  style: i == currentIndex
+                                      ? AppText.button.copyWith(fontSize: 16, color: AppColors.petrol)
+                                      : AppText.title.copyWith(fontSize: 16, color: AppColors.inkSoft),
+                                ),
                               ),
                             ),
                           ],

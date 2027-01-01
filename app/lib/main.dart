@@ -54,10 +54,20 @@ class MyApp extends StatelessWidget {
       theme: buildAppTheme(),
       home: const SplashScreen(),
       routes: appRoutes,
-      // Dark status bar icons for pages without an app bar. The app bar sets its own.
-      builder: (_, child) => AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.dark, child: child!),
+      builder: buildAppFrame,
     );
   }
+}
+
+/// Around every page.
+Widget buildAppFrame(BuildContext context, Widget? child) {
+  // In half of a split screen, the largest text would leave no room between the top and the dock.
+  final short = MediaQuery.sizeOf(context).height < 400;
+  // Dark status bar icons for pages without an app bar. The app bar sets its own.
+  return AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.dark,
+    child: MediaQuery.withClampedTextScaling(maxScaleFactor: short ? 1.3 : double.infinity, child: child!),
+  );
 }
 
 final Map<String, WidgetBuilder> appRoutes = {

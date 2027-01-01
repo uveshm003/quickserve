@@ -5,6 +5,7 @@ import '../models/home_responses.dart';
 import 'app_image.dart';
 import 'app_sheet.dart';
 import 'panel.dart';
+import 'whole_words.dart';
 
 /// Everything that can be booked, in two columns. A category with one service opens it; the others
 /// ask which one.
@@ -47,28 +48,20 @@ class ServiceList extends StatelessWidget {
     final columns = AppLayout.isLargeText(context) ? 1 : 2;
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
-      child: Column(
+      child: Table(
+        border: const TableBorder(
+          horizontalInside: BorderSide(color: AppColors.line),
+          verticalInside: BorderSide(color: AppColors.line),
+        ),
         children: [
           for (var start = 0; start < categories.length; start += columns)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: start == 0 ? null : const Border(top: BorderSide(color: AppColors.line)),
-              ),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var i = start; i < start + columns; i++) ...[
-                      if (i > start) const VerticalDivider(width: 1),
-                      Expanded(
-                        child: i < categories.length
-                            ? _Service(categories[i], first: i == start, onTap: () => _open(context, categories[i]))
-                            : const SizedBox.shrink(),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+            TableRow(
+              children: [
+                for (var i = start; i < start + columns; i++)
+                  i < categories.length
+                      ? _Service(categories[i], first: i == start, onTap: () => _open(context, categories[i]))
+                      : const SizedBox.shrink(),
+              ],
             ),
         ],
       ),
@@ -98,7 +91,7 @@ class _Service extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(category.name, style: AppText.title),
+                WholeWords(category.name, style: AppText.title),
                 if (category.subcategories.length > 1)
                   Text(category.subcategories.map((s) => s.name).join(', '), maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.caption),
               ],

@@ -12,6 +12,7 @@ import '../widgets/app_feedback.dart';
 import '../widgets/app_states.dart';
 import '../widgets/panel.dart';
 import '../widgets/status_track.dart';
+import '../widgets/whole_words.dart';
 
 class BookingsScreen extends StatefulWidget {
   const BookingsScreen({super.key});
@@ -162,14 +163,18 @@ class _BookingRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: Text(booking.serviceName, style: AppText.title)),
-                    const SizedBox(width: AppSpacing.md),
-                    Text(formatCurrency(booking.finalAmount), style: AppText.figures(18)),
-                  ],
-                ),
+                if (AppLayout.isLargeText(context)) ...[
+                  WholeWords(booking.serviceName, style: AppText.title),
+                  Text(formatCurrency(booking.finalAmount), style: AppText.figures(18)),
+                ] else
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: WholeWords(booking.serviceName, style: AppText.title)),
+                      const SizedBox(width: AppSpacing.md),
+                      Text(formatCurrency(booking.finalAmount), style: AppText.figures(18)),
+                    ],
+                  ),
                 Text(
                   [if (time != null) '${formatWeekday(time)} ${formatTime(time)}', formatCount(booking.itemCount, 'service')].join(', '),
                   style: AppText.caption,

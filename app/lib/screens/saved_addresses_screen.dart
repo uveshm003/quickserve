@@ -161,7 +161,7 @@ class _AddAddressSheetState extends State<_AddAddressSheet> {
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
-            _field(_line1, 'Flat, house or street', hint: AutofillHints.streetAddressLine1),
+            _field(_line1, 'House and street', hint: AutofillHints.streetAddressLine1),
             _field(_area, 'Area'),
             _field(_city, 'City', hint: AutofillHints.addressCity),
             _field(
