@@ -25,6 +25,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final _otp = TextEditingController();
 
   bool _otpSent = false;
+
+  /// Where the code went. The field can be edited while it is on its way.
+  String _sentTo = '';
   bool _loading = false;
   String? _error;
   Timer? _resendTimer;
@@ -74,8 +77,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _requestOtp() async {
-    final mobile = _mobile.text;
     final again = _otpSent;
+    final mobile = again ? _sentTo : _mobile.text;
     if (mobile.length != 10) {
       setState(() => _error = 'Enter all 10 digits of your mobile number');
       return;
@@ -83,6 +86,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!await _run(() => AuthApiService.requestOtp(mobile)) || !mounted) return;
     setState(() {
       _otpSent = true;
+      _sentTo = mobile;
       _otp.clear();
       _startResendCooldown();
     });
@@ -94,7 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => _error = 'Enter all 6 digits of the code');
       return;
     }
-    final ok = await _run(() => AuthApiService.verifyOtp(mobileNumber: _mobile.text, otp: _otp.text));
+    final ok = await _run(() => AuthApiService.verifyOtp(mobileNumber: _sentTo, otp: _otp.text));
     if (ok && mounted) Navigator.pushReplacementNamed(context, '/home');
   }
 
@@ -135,9 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         Text(_otpSent ? 'Enter the code' : 'Sign in', style: AppText.display.copyWith(color: AppColors.surface)),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
-                          _otpSent
-                              ? 'We sent 6 digits to +91 ${_mobile.text}.'
-                              : 'We will text you a code. New here? The same steps make your account.',
+                          _otpSent ? 'We sent 6 digits to +91 $_sentTo.' : 'We will text you a code. New here? The same steps make your account.',
                           style: AppText.body.copyWith(color: AppColors.onPetrolSoft),
                         ),
                       ],
