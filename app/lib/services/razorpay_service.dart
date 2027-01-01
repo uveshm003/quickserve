@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 /// Result of a Razorpay checkout attempt.
@@ -25,11 +26,14 @@ class RazorpayResult {
 class RazorpayService {
   final Razorpay _razorpay = Razorpay();
   Completer<RazorpayResult>? _completer;
+  String? _orderId;
 
   RazorpayService() {
     _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onSuccess);
     _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onError);
     _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _onExternalWallet);
+    // What the SDK sends for an answer it does not know.
+    _razorpay.on('error', _onError);
   }
 
   /// Opens the Razorpay checkout sheet and completes when the user finishes.
@@ -52,6 +56,7 @@ class RazorpayService {
       return _completer!.future;
     }
     _completer = Completer<RazorpayResult>();
+    _orderId = orderId;
 
     final options = <String, dynamic>{
       'key': keyId,
@@ -64,15 +69,17 @@ class RazorpayService {
       'prefill': {if (contact != null && contact.isNotEmpty) 'contact': contact, if (email != null && email.isNotEmpty) 'email': email},
     };
 
-    try {
-      _razorpay.open(options);
-    } catch (e) {
-      _complete(RazorpayResult(success: false, error: e.toString()));
-    }
+    // The SDK's `open` cannot be awaited, so a failure in it would leave checkout waiting for ever.
+    runZonedGuarded(() => _razorpay.open(options), (error, _) {
+      debugPrint('Razorpay did not open: $error');
+      _complete(const RazorpayResult(success: false, error: 'The payment page did not open. Try again, or pick another way to pay.'));
+    });
     return _completer!.future;
   }
 
   void _onSuccess(PaymentSuccessResponse r) {
+    // The SDK also hands over the answer to an earlier payment, if the app was closed during it.
+    if (_orderId != null && r.orderId != null && r.orderId != _orderId) return;
     _complete(RazorpayResult(success: true, paymentId: r.paymentId, orderId: r.orderId, signature: r.signature));
   }
 
