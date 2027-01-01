@@ -36,7 +36,7 @@ Spring Boot 3.2 REST API for QuickServe, on Java 21. It is organised in layers: 
 
 ## Endpoints
 
-All under `/api/v1`. Everything except the three auth endpoints needs `Authorization: Bearer <access token>`.
+All under `/api/v1`. Everything except the three auth endpoints and the Razorpay webhook needs `Authorization: Bearer <access token>`. The webhook is checked by its `X-Razorpay-Signature` instead, and every call is refused while `RAZORPAY_WEBHOOK_SECRET` is empty.
 
 | Method | Path | Purpose |
 | --- | --- | --- |

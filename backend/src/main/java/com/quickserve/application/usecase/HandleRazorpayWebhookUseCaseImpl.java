@@ -10,6 +10,7 @@ import com.quickserve.domain.port.FirebaseDispatchPort;
 import com.quickserve.domain.port.OrderRepositoryPort;
 import com.quickserve.domain.port.PaymentRepositoryPort;
 import com.quickserve.infrastructure.payment.RazorpayService;
+import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -76,7 +77,12 @@ public class HandleRazorpayWebhookUseCaseImpl
         this.firebaseDispatchPort = firebaseDispatchPort;
     }
 
+    /**
+     * Runs in one transaction. If the order cannot be updated, the payment is not
+     * left as PAID, so Razorpay's next delivery is processed instead of skipped.
+     */
     @Override
+    @Transactional
     public PaymentWebhookResponse execute(
             RazorpayWebhookRequest request
     ) {
@@ -146,9 +152,9 @@ public class HandleRazorpayWebhookUseCaseImpl
 
         order.markDispatching();
 
-        orderRepository.updateStatus(
+        orderRepository.markPaid(
                 order.getId(),
-                Order.Status.DISPATCHING
+                request.getRazorpayPaymentId()
         );
 
         // ── Firebase Realtime Update ──────────────────────────────────────

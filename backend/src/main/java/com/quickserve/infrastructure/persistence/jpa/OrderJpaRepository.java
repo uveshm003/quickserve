@@ -27,6 +27,21 @@ public interface OrderJpaRepository extends JpaRepository<OrderJpaEntity, String
     @Query("""
             UPDATE OrderJpaEntity o
             SET
+                o.status = :status,
+                o.paymentStatus = :paymentStatus,
+                o.paymentRef = :paymentRef
+            WHERE
+                o.id = :orderId
+            """)
+    void markPaid(@Param("orderId") String orderId,
+                  @Param("status") String status,
+                  @Param("paymentStatus") String paymentStatus,
+                  @Param("paymentRef") String paymentRef);
+
+    @Modifying
+    @Query("""
+            UPDATE OrderJpaEntity o
+            SET
                 o.partnerId = :partnerId,
                 o.status = :status,
                 o.assignedAt = :assignedAt,

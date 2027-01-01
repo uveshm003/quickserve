@@ -39,6 +39,17 @@ public class OrderPersistenceAdapter implements OrderRepositoryPort {
         jpa.updateStatus(orderId, status.name());
     }
 
+    @Override
+    @Transactional
+    public void markPaid(String orderId, String paymentRef) {
+        jpa.markPaid(
+                orderId,
+                Order.Status.DISPATCHING.name(),
+                Order.PaymentStatus.PAID.name(),
+                paymentRef
+        );
+    }
+
 
     @Override
     @Transactional

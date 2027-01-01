@@ -24,6 +24,9 @@ public interface OrderRepositoryPort {
      */
     void updateStatus(String orderId, Order.Status status);
 
+    /** Records the payment on the order and moves it to DISPATCHING. */
+    void markPaid(String orderId, String paymentRef);
+
     /**
      * Called when partner accepts a dispatched job.
      *

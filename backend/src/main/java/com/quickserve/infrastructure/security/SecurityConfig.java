@@ -24,6 +24,7 @@ import java.util.List;
  * - CSRF disabled
  * - CORS enabled for Flutter Web
  * - OTP endpoints are public
+ * - The Razorpay webhook is public; its signature is checked instead
  * - Everything else requires authentication
  */
 @Configuration
@@ -68,6 +69,11 @@ public class SecurityConfig {
                                 "/api/v1/auth/verify-otp",
                                 "/api/v1/auth/refresh"
                         ).permitAll()
+
+                        // Razorpay sends no JWT. PaymentWebhookController rejects
+                        // any call whose signature does not match.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/payments/webhook")
+                        .permitAll()
 
                         // Protected endpoints
                         .anyRequest().authenticated()
