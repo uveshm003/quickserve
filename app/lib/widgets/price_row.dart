@@ -4,6 +4,7 @@ import '../core/theme/app_theme.dart';
 import '../core/utils/format_utils.dart';
 import '../models/home_responses.dart';
 import 'panel.dart';
+import 'whole_words.dart';
 
 /// "4.8 rated, 12k bookings". Leaves out the rating when there is none yet.
 String ratingNote(double rating, String bookings) =>
@@ -25,31 +26,36 @@ class PriceRow extends StatelessWidget {
     onTap: onTap,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(name, style: AppText.title),
-                if (note.isNotEmpty) Text(note, style: AppText.caption),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          if (from == null)
-            const Icon(Icons.chevron_right, color: AppColors.petrol)
-          else
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: 'from ', style: AppText.caption),
-                  TextSpan(text: formatCurrency(from!)),
-                ],
+      child: Builder(
+        builder: (context) {
+          final price = from == null
+              ? const Icon(Icons.chevron_right, color: AppColors.petrol)
+              : Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: 'from ', style: AppText.caption),
+                      TextSpan(text: formatCurrency(from!)),
+                    ],
+                  ),
+                  style: AppText.figures(18),
+                );
+          final under = from != null && AppLayout.isLargeText(context);
+          return Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    WholeWords(name, style: AppText.title),
+                    if (note.isNotEmpty) Text(note, style: AppText.caption),
+                    if (under) price,
+                  ],
+                ),
               ),
-              style: AppText.figures(18),
-            ),
-        ],
+              if (!under) ...[const SizedBox(width: AppSpacing.md), price],
+            ],
+          );
+        },
       ),
     ),
   );

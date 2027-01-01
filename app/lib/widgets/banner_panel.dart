@@ -4,6 +4,7 @@ import '../core/theme/app_theme.dart';
 import '../models/home_responses.dart';
 import 'app_image.dart';
 import 'panel.dart';
+import 'whole_words.dart';
 
 /// Promotions from the server, all in view at once instead of taking turns.
 class BannerPanel extends StatelessWidget {
@@ -36,7 +37,7 @@ class _Banner extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(banner.title, style: AppText.title),
+                  WholeWords(banner.title, style: AppText.title),
                   if (banner.subtitle.isNotEmpty) Text(banner.subtitle, style: AppText.caption),
                 ],
               ),
@@ -46,8 +47,10 @@ class _Banner extends StatelessWidget {
               Flexible(
                 flex: 0,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 120),
-                  child: Text(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.textScalerOf(context).scale(120).clamp(0, MediaQuery.sizeOf(context).width * 0.36),
+                  ),
+                  child: WholeWords(
                     banner.ctaLabel,
                     textAlign: TextAlign.end,
                     style: AppText.button.copyWith(fontSize: 16, color: AppColors.petrol),

@@ -8,6 +8,7 @@ import '../models/saved_payment_models.dart';
 import '../services/saved_payment_service.dart';
 import '../widgets/app_states.dart';
 import '../widgets/panel.dart';
+import '../widgets/whole_words.dart';
 
 /// Payment methods used before. New ones are entered in Razorpay's own checkout.
 class PaymentMethodsScreen extends StatefulWidget {
@@ -42,6 +43,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
   @override
   Widget build(BuildContext context) {
     final methods = _methods;
+    final large = AppLayout.isLargeText(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Payment methods')),
       body: _error != null
@@ -56,9 +58,9 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                       children: [
                         for (final method in methods)
                           ListTile(
-                            title: Text(method.title),
-                            subtitle: Text(method.subtitle),
-                            trailing: method.isDefault ? Text('Default', style: AppText.caption) : null,
+                            title: WholeWords(method.title, style: AppText.title),
+                            subtitle: Text(method.isDefault && large ? '${method.subtitle}, default' : method.subtitle),
+                            trailing: method.isDefault && !large ? Text('Default', style: AppText.caption) : null,
                           ),
                       ],
                     ),

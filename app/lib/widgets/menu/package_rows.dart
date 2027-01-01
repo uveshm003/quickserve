@@ -59,30 +59,32 @@ class _Package extends StatelessWidget {
     final price = Text(formatCurrency(extra.price), style: AppText.figures(18));
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
-      child: AppLayout.isLargeText(context)
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                name,
-                const SizedBox(height: AppSpacing.xs),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(child: price),
-                    control,
-                  ],
-                ),
-              ],
-            )
-          : Row(
-              children: [
-                Expanded(child: name),
-                const SizedBox(width: AppSpacing.sm),
-                price,
-                const SizedBox(width: AppSpacing.md),
-                control,
-              ],
-            ),
+      child: LayoutBuilder(
+        builder: (context, room) => AppLayout.isTight(context, room.maxWidth)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  name,
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(child: price),
+                      control,
+                    ],
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: name),
+                  const SizedBox(width: AppSpacing.sm),
+                  price,
+                  const SizedBox(width: AppSpacing.md),
+                  control,
+                ],
+              ),
+      ),
     );
   }
 }

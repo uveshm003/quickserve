@@ -13,41 +13,45 @@ class StatusTrack extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final at = _steps.indexOf(status);
-    // Three names side by side would break mid-word, so large text gets only the current one.
-    final large = AppLayout.isLargeText(context);
-    return Semantics(
-      label: 'Status: ${status.label}',
-      excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    // Three names side by side would break mid-word, so a narrow or large-text row gets only the current one.
+    return LayoutBuilder(
+      builder: (context, room) {
+        final large = room.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 230;
+        return Semantics(
+          label: 'Status: ${status.label}',
+          excludeSemantics: true,
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final (i, step) in _steps.indexed) ...[
-                if (i > 0) const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        height: 6,
-                        color: i > at
-                            ? AppColors.line
-                            : step == BookingStatus.inProgress && i == at
-                            ? AppColors.marigold
-                            : AppColors.petrol,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (i, step) in _steps.indexed) ...[
+                    if (i > 0) const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            height: 6,
+                            color: i > at
+                                ? AppColors.line
+                                : step == BookingStatus.inProgress && i == at
+                                ? AppColors.marigold
+                                : AppColors.petrol,
+                          ),
+                          if (!large) ...[const SizedBox(height: AppSpacing.xs), Text(step.label, style: i == at ? AppText.label : AppText.caption)],
+                        ],
                       ),
-                      if (!large) ...[const SizedBox(height: AppSpacing.xs), Text(step.label, style: i == at ? AppText.label : AppText.caption)],
-                    ],
-                  ),
-                ),
-              ],
+                    ),
+                  ],
+                ],
+              ),
+              if (large) ...[const SizedBox(height: AppSpacing.xs), Text(status.label, style: AppText.label)],
             ],
           ),
-          if (large) ...[const SizedBox(height: AppSpacing.xs), Text(status.label, style: AppText.label)],
-        ],
-      ),
+        );
+      },
     );
   }
 }

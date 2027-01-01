@@ -4,6 +4,7 @@ import '../../core/theme/app_theme.dart';
 import '../../models/menu_models.dart';
 import '../panel.dart';
 import '../price_row.dart';
+import '../whole_words.dart';
 import 'package_rows.dart';
 
 /// A service on the menu page: what it is, then every package with its price.
@@ -33,7 +34,7 @@ class OfferingPanel extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: Text(offering.name, style: available ? AppText.h2 : AppText.h2.copyWith(color: AppColors.inkSoft)),
+                        child: WholeWords(offering.name, style: available ? AppText.h2 : AppText.h2.copyWith(color: AppColors.inkSoft)),
                       ),
                       const SizedBox(width: AppSpacing.md),
                       Padding(

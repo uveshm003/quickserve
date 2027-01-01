@@ -6,6 +6,7 @@ import '../core/utils/format_utils.dart';
 import '../models/booking_models.dart';
 import '../services/location_service.dart';
 import '../widgets/panel.dart';
+import '../widgets/whole_words.dart';
 import 'help_support_screen.dart';
 
 /// After an order goes through: when the visit is, large, then the receipt.
@@ -72,7 +73,12 @@ class OrderPlacedScreen extends StatelessWidget {
                           style: AppText.body.copyWith(color: AppColors.onPetrolSoft, fontSize: 18),
                         ),
                         const SizedBox(height: AppSpacing.xs),
-                        if (time == null) Text('Booked', style: big) else ...[Text(formatDay(time), style: big), Text(formatTime(time), style: big)],
+                        if (time == null)
+                          Text('Booked', style: big)
+                        else ...[
+                          WholeWords(formatDay(time), style: big),
+                          Text(formatTime(time), style: big),
+                        ],
                       ],
                     ),
                   ),

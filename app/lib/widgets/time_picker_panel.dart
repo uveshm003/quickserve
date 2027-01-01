@@ -50,7 +50,9 @@ class TimePickerPanel extends StatelessWidget {
   void _pickDay(DateTime day) {
     // Keeps the hour where it can.
     final same = DateTime(day.year, day.month, day.day, value.hour, value.minute);
-    onChanged(isTooSoon(same) ? firstFreeHour(day)! : same);
+    final time = isTooSoon(same) ? firstFreeHour(day) : same;
+    // Null when the last hour of today went by while the page was open.
+    if (time != null) onChanged(time);
   }
 
   @override
@@ -60,62 +62,72 @@ class TimePickerPanel extends StatelessWidget {
     final listed = value.minute == 0 && _slots.any((s) => s.$2.contains(value.hour));
 
     return Panel.rows(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PanelTitle(
-            'Day and time',
-            trailing: large ? null : Text(formatDay(value), textAlign: TextAlign.end, style: AppText.caption),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: Row(children: [for (var i = 0; i <= daysAhead; i++) _day(DateTime(now.year, now.month, now.day + i))]),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          LinedRows(
+      child: LayoutBuilder(
+        builder: (context, room) {
+          // Four hours and their label do not share a line on a narrow phone.
+          final tight = AppLayout.isTight(context, room.maxWidth - AppSpacing.lg * 2);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final (label, hours) in _slots)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
-                  child: large
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(label, style: AppText.caption),
-                            Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [for (final hour in hours) _hour(hour)]),
-                          ],
-                        )
-                      : Row(
-                          children: [
-                            SizedBox(width: 76, child: Text(label, style: AppText.caption)),
-                            for (final (i, hour) in hours.indexed) ...[
-                              if (i > 0) const SizedBox(width: AppSpacing.sm - 2),
-                              Expanded(child: _hour(hour)),
-                            ],
-                          ],
-                        ),
+              PanelTitle(
+                'Day and time',
+                trailing: large ? null : Text(formatDay(value), textAlign: TextAlign.end, style: AppText.caption),
+              ),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                child: Row(children: [for (var i = 0; i <= daysAhead; i++) _day(DateTime(now.year, now.month, now.day + i))]),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              LinedRows(
+                children: [
+                  for (final (label, hours) in _slots)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
+                      child: tight
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(label, style: AppText.caption),
+                                const SizedBox(height: AppSpacing.xs),
+                                Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [for (final hour in hours) _hour(hour)]),
+                              ],
+                            )
+                          : Row(
+                              children: [
+                                SizedBox(
+                                  width: MediaQuery.textScalerOf(context).scale(76),
+                                  child: Text(label, style: AppText.caption),
+                                ),
+                                for (final (i, hour) in hours.indexed) ...[
+                                  if (i > 0) const SizedBox(width: AppSpacing.sm - 2),
+                                  Expanded(child: _hour(hour)),
+                                ],
+                              ],
+                            ),
+                    ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.sm, 0, AppSpacing.lg, AppSpacing.xs),
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    TextButton(onPressed: onAnotherTime, child: const Text('Another time')),
+                    if (!listed)
+                      _Choice(
+                        semanticLabel: formatTime(value),
+                        selected: true,
+                        onTap: onAnotherTime,
+                        child: Text(formatTime(value), style: AppText.figures(17, color: AppColors.surface)),
+                      ),
+                  ],
                 ),
+              ),
             ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.sm, 0, AppSpacing.lg, AppSpacing.xs),
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: AppSpacing.sm,
-              children: [
-                TextButton(onPressed: onAnotherTime, child: const Text('Another time')),
-                if (!listed)
-                  _Choice(
-                    semanticLabel: formatTime(value),
-                    selected: true,
-                    onTap: onAnotherTime,
-                    child: Text(formatTime(value), style: AppText.figures(17, color: AppColors.surface)),
-                  ),
-              ],
-            ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }

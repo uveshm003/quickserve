@@ -10,6 +10,7 @@ import '../services/profile_api_service.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_states.dart';
 import '../widgets/panel.dart';
+import '../widgets/whole_words.dart';
 import 'help_support_screen.dart';
 import 'payment_methods_screen.dart';
 import 'saved_addresses_screen.dart';
@@ -105,7 +106,7 @@ class _Person extends StatelessWidget {
             ),
             style: AppText.body,
           ),
-          if (profile.email.isNotEmpty) Text(profile.email, style: AppText.body),
+          if (profile.email.isNotEmpty) WholeWords(profile.email, style: AppText.body),
           if (since != null) Text('Member since ${formatMonth(since)}', style: AppText.caption),
         ],
       ),

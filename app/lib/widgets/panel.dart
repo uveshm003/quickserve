@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
+import 'whole_words.dart';
 
 /// The pages of the app are stacks of these: a white band across the screen, with the floor
 /// showing between one and the next.
@@ -40,13 +41,21 @@ class PanelTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.sm),
-    child: Row(
-      children: [
-        Expanded(
-          child: Semantics(header: true, child: Text(text, style: AppText.h2)),
-        ),
-        if (trailing != null) ...[const SizedBox(width: AppSpacing.md), _RightColumn(child: trailing!)],
-      ],
+    child: LayoutBuilder(
+      builder: (context, room) {
+        final title = Semantics(header: true, child: WholeWords(text, style: AppText.h2));
+        // As wide as the panel, so it starts at the left whatever it sits in.
+        if (trailing == null) return SizedBox(width: double.infinity, child: title);
+        return AppLayout.isTight(context, room.maxWidth)
+            ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, trailing!])
+            : Row(
+                children: [
+                  Expanded(child: title),
+                  const SizedBox(width: AppSpacing.md),
+                  _RightColumn(child: trailing!),
+                ],
+              );
+      },
     ),
   );
 }

@@ -70,15 +70,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> _pickTime() async {
     final now = DateTime.now();
+    final window = MediaQuery.sizeOf(context);
+    final small = window.width < 340 || window.height < 400;
     final date = await showDatePicker(
       context: context,
       firstDate: now,
       lastDate: DateTime(now.year, now.month, now.day + daysAhead),
       initialDate: _time.isBefore(now) ? now : _time,
+      // The days sit in a grid that does not grow, so larger text would be cut off.
+      builder: (_, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: small ? 1 : 1.3, child: child!),
     );
     if (date == null || !mounted) return;
 
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_time));
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_time),
+      builder: (_, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: window.height < 500 ? 1 : 1.5, child: child!),
+    );
     if (time == null || !mounted) return;
 
     final picked = DateTime(date.year, date.month, date.day, time.hour, time.minute);

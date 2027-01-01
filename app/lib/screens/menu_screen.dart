@@ -108,7 +108,9 @@ class _MenuScreenState extends State<MenuScreen> {
     final menu = _menu;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_title),
+        // Two lines, as the name of a service is what the page is about.
+        toolbarHeight: 12 + MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.34).scale(50),
+        title: Text(_title, maxLines: 2, softWrap: true),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: AppSpacing.lg),

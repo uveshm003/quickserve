@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
+import 'whole_words.dart';
 
 /// Opens a sheet from the bottom with a title and a way to close it. [builder] fills the rest.
 Future<T?> showAppSheet<T>(BuildContext context, {required String title, required WidgetBuilder builder}) => showModalBottomSheet<T>(
@@ -20,7 +21,7 @@ Future<T?> showAppSheet<T>(BuildContext context, {required String title, require
             child: Row(
               children: [
                 Expanded(
-                  child: Semantics(header: true, child: Text(title, style: AppText.h2)),
+                  child: Semantics(header: true, child: WholeWords(title, style: AppText.h2)),
                 ),
                 TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
               ],

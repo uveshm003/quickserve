@@ -56,6 +56,9 @@ class AppLayout {
 
   /// Large text needs rows that stack instead of sharing one line.
   static bool isLargeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 13;
+
+  /// The same for a row [width] wide: a narrow phone runs out of room at a smaller text size.
+  static bool isTight(BuildContext context, double width) => width * 10 / MediaQuery.textScalerOf(context).scale(10) < 300;
 }
 
 class AppRadius {
@@ -260,6 +263,7 @@ ThemeData buildAppTheme() {
       backgroundColor: AppColors.surface,
       headerBackgroundColor: AppColors.petrol,
       headerForegroundColor: AppColors.surface,
+      subHeaderForegroundColor: AppColors.inkSoft,
       shape: controlShape,
     ),
     timePickerTheme: TimePickerThemeData(
